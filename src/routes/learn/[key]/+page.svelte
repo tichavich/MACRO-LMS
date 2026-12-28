@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Outcome from '$lib/Outcome.svelte'
+  import Registry from '$lib/Registry.svelte'
   import Review from '$lib/Review.svelte'
   import type { ReviewView } from '$lib/lesson'
   import Artifact from '$lib/Artifact.svelte'
@@ -231,6 +233,13 @@
           teacher={v.teacher}
           {act}
         />{/if}
+      {#if ['O', 'DONE'].includes(v.phase)}<Outcome
+          p={v.p}
+          teacher={v.teacher}
+          design={v.design}
+          {act}
+        />{/if}
     {/key}
+    {#if v.teacher}<Registry run={data.run} />{/if}
   {/if}
 </div>

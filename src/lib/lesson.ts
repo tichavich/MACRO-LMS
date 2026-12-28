@@ -1,5 +1,7 @@
 import type { Design } from './design'
 export type Student = {
+  evidence?: Evidence[]
+  result?: Result
   presentation?: string
   substitute?: { teacher: string; reason: string }
   reflection?: { answers: string[]; reason: string; version: string }
@@ -50,7 +52,9 @@ export function progress(p: Student, s: Lesson, d: Design) {
         ? 'A2'
         : p.learned && p.submitted
           ? p.reflection
-            ? 'O'
+            ? p.result
+              ? 'DONE'
+              : 'O'
             : 'R'
           : 'C'
   return { phase, percent, missing, elective, level: level(p.diagnosis?.score) }
@@ -76,3 +80,22 @@ export type ReviewView = {
   approved: boolean
 }
 export const prompts = ['เรียนรู้อะไร', 'ทำอะไรได้ดี', 'ยังติดขัดอะไร', 'ครั้งหน้าจะทำอย่างไร']
+export type Evidence = {
+  part: 'O1' | 'O2'
+  text: string
+  context?: string
+  plan?: string
+  target?: string
+  version: string
+  status: 'WAITING' | 'PASSED' | 'RETURNED'
+  note?: string
+  teacher?: string
+}
+export type Result = {
+  version: number
+  o1: string
+  o2: string
+  o: string
+  development: string
+  peerReason: string
+}

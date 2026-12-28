@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Registry from '$lib/Registry.svelte'
   import { api, message } from '$lib/api'
   import { onMount } from 'svelte'
   import type { PageProps } from './$types'
@@ -45,6 +46,7 @@
     </button>
   </div>
   <p>{user.display_name} · {user.code} · {user.role}</p>
+  {#if user.role === 'REGISTRAR'}<Registry />{/if}
   {#if user.role === 'TEACHER'}<a class="btn" href="/studio">ออกแบบหน่วย</a>{/if}
   {#each children as child}<section class="card">{child.display_name}</section>{/each}
   <div class="grid gap-4 md:grid-cols-2">

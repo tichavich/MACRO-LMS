@@ -1,3 +1,4 @@
+import { outcome } from './outcome'
 import { review, reviews } from './review'
 import { artifact, history } from './artifact'
 import { z } from 'zod'
@@ -100,9 +101,19 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
   const note = () => line.parse(d.text)
   const result: Data = { ok: true, revision: Number(r.revision) + 1 }
   if (
-    ['approve', 'assign', 'substitute', 'topics', 'close', 'map', 'diagnose', 'makeup', 'team'].includes(
-      action,
-    )
+    [
+      'grade',
+      'assess',
+      'approve',
+      'assign',
+      'substitute',
+      'topics',
+      'close',
+      'map',
+      'diagnose',
+      'makeup',
+      'team',
+    ].includes(action)
   )
     requireThat(teacher)
   else requireThat(!teacher)
@@ -205,6 +216,11 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       }
       break
     }
+    case 'evidence':
+    case 'grade':
+    case 'assess':
+      Object.assign(result, await outcome(ctx, id, action, d))
+      break
     case 'present':
     case 'approve':
     case 'assign':

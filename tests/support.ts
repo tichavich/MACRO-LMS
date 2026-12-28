@@ -112,3 +112,28 @@ export async function impact() {
   await p('reflect', reflection)
   return { ...f, p, student }
 }
+export const log = {
+  part: 'O2',
+  context: 'ที่บ้าน',
+  plan: 'ทำอาหารสำหรับสี่คน',
+  target: 'ครอบครัว',
+  text: 'แบ่งได้เท่ากัน',
+}
+export const marks = {
+  stages: [80, 84, 90, 85],
+  rubric: [90, 90, 90],
+  impact: 95,
+  peer: true,
+  previous: 0,
+}
+export const mapping = { fields: [{ code: 'OUTCOME-03', max: 20 }], places: 2 }
+export async function graded() {
+  const f = await impact()
+  const { p, teach, student } = f
+  for (const part of ['O1', 'O2']) {
+    await p('evidence', { ...log, part })
+    await teach('assess', { student, part, status: 'PASSED', note: 'ครบ' })
+  }
+  await teach('grade', { student, ...marks })
+  return f
+}
