@@ -1,4 +1,9 @@
 <script lang="ts">
+  import * as Card from '$lib/components/ui/card'
+  import * as Field from '$lib/components/ui/field'
+  import * as Select from '$lib/components/ui/native-select'
+  import { Button } from '$lib/components/ui/button'
+  import { Badge } from '$lib/components/ui/badge'
   import Outcome from '$lib/Outcome.svelte'
   import Registry from '$lib/Registry.svelte'
   import Review from '$lib/Review.svelte'
@@ -113,7 +118,12 @@
 </script>
 
 <div class="stack">
-  <p role="alert" class="sticky top-0 bg-white z-10">{error}</p>
+  <p
+    role="alert"
+    class={data.user.role === 'TEACHER' ? 'sticky top-0 bg-background' : 'sticky top-0 bg-white z-10'}
+  >
+    {error}
+  </p>
   {#if v}
     <h1>{v.design.title}</h1>
     <div class="grid grid-cols-5 gap-2">
@@ -133,28 +143,39 @@
         </p>{/each}
     </details>
     {#if v.teacher}
-      <section class="card stack">
-        <h2>ภาพรวมห้องเรียน</h2>
-        <div class="row">
-          {#each ['M', 'A1', 'A2', 'C', 'R', 'O', 'DONE'] as stage}<span
-              class="soft px-3 py-2 rounded-lg"
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>ภาพรวมห้องเรียน</Card.Title>
+          <Card.Description>ผู้เรียน {v.roster?.length ?? 0} คน แยกตามขั้นปัจจุบัน</Card.Description>
+        </Card.Header>
+        <Card.Content class="grid grid-cols-3 gap-2 sm:grid-cols-7">
+          {#each ['M', 'A1', 'A2', 'C', 'R', 'O', 'DONE'] as stage}
+            <div class="flex flex-col items-center gap-2 rounded-lg bg-muted p-3">
+              <Badge variant={v.phase === stage ? 'default' : 'outline'}>{stage}</Badge>
+              <strong class="text-xl">{v.roster?.filter((m) => m.phase === stage).length ?? 0}</strong>
+            </div>
+          {/each}
+        </Card.Content>
+        <Card.Footer>
+          <Field.Field>
+            <Field.Label for="student">เลือกผู้เรียน</Field.Label>
+            <Select.Root
+              id="student"
+              class="w-full"
+              value={v.id}
+              onchange={(e) => {
+                student = e.currentTarget.value
+                v = undefined
+                void refresh()
+              }}
             >
-              {stage} · {v.roster?.filter((m) => m.phase === stage).length ?? 0}
-            </span>{/each}
-        </div>
-      </section>
-      <label>
-        เลือกผู้เรียน<select
-          value={v.id}
-          onchange={(e) => {
-            student = e.currentTarget.value
-            v = undefined
-            void refresh()
-          }}
-        >
-          {#each v.roster ?? [] as m}<option value={m.id}>{m.display_name} · {m.phase}</option>{/each}
-        </select>
-      </label>
+              {#each v.roster ?? [] as m}<Select.Option value={m.id}>
+                  {m.display_name} · {m.phase}
+                </Select.Option>{/each}
+            </Select.Root>
+          </Field.Field>
+        </Card.Footer>
+      </Card.Root>
     {/if}
     {#key v.id}
       <details class="card stack" open={v.phase === 'M' || v.phase === 'A1'}>
@@ -192,14 +213,14 @@
             >
               {t.text} · {t.votes} เสียง
             </button>{/each}
-          {#if v.teacher && !v.closed}<button onclick={() => act('close')}>ปิดโหวต</button>
+          {#if v.teacher && !v.closed}<Button onclick={() => act('close')}>ปิดโหวต</Button>
           {:else if v.teacher && !v.mapping}
             {#each mapping as _, i}<label>
                 Q{i + 1}<select bind:value={mapping[i]}>
                   {#each v.topics as t, j}<option value={j}>{t.text}</option>{/each}
                 </select>
               </label>{/each}
-            <button onclick={() => act('map', { mapping })}>ยืนยันโจทย์และจับคู่</button>{/if}
+            <Button onclick={() => act('map', { mapping })}>ยืนยันโจทย์และจับคู่</Button>{/if}
         {/if}
         {#if v.p.k}<p>K · {v.p.k}</p>
           <p>W · {v.p.w}</p>

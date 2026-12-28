@@ -9,6 +9,6 @@ export const load: PageServerLoad = async ({ cookies, params, setHeaders }) => {
   return tx(env, async (c) => {
     const a = await actor(c, cookies.get('macro'))
     const { run } = await accessRun(c, a, identifier.parse(params.key))
-    return { run, member: a.id }
+    return { run, member: a.id, user: { role: a.role, display_name: a.display_name, code: a.code } }
   })
 }

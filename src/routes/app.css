@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import '../lib/components/ui/variants.css';
+@import './office.css';
 body {
   font-family: 'IBM Plex Sans Thai', sans-serif;
   background: #fbfaf6;
@@ -24,7 +27,7 @@ h2 {
 h3 {
   font-size: 1.12rem;
 }
-button,
+button:where(:not([data-slot])),
 .btn {
   display: inline-flex;
   align-items: center;
@@ -38,11 +41,11 @@ button,
   cursor: pointer;
   font-weight: 600;
 }
-button:hover,
+button:where(:not([data-slot])):hover,
 .btn:hover {
   filter: brightness(0.9);
 }
-button:disabled {
+button:where(:not([data-slot])):disabled {
   opacity: 0.6;
   cursor: default;
 }
@@ -50,9 +53,9 @@ button:disabled {
   outline: 3px solid #865004;
   outline-offset: 3px;
 }
-input,
-textarea,
-select {
+input:where(:not([data-slot])),
+textarea:where(:not([data-slot])),
+select:where(:not([data-slot])) {
   display: block;
   background: #fff;
   border: 1px solid #65827f;
@@ -67,11 +70,11 @@ input[type='checkbox'] {
   width: 1.2rem;
   height: 1.2rem;
 }
-label {
+label:where(:not([data-slot])) {
   display: block;
   font-weight: 600;
 }
-textarea {
+textarea:where(:not([data-slot])) {
   min-height: 7rem;
 }
 .card {

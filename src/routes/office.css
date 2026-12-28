@@ -1,0 +1,155 @@
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
+body:has(.staff) {
+  --background: #f4f7f9;
+  --foreground: #192f40;
+  --card: white;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #057669;
+  --primary-foreground: white;
+  --secondary: #dcf4ee;
+  --secondary-foreground: #075e54;
+  --muted: #edf2f6;
+  --muted-foreground: #52687a;
+  --accent: var(--secondary);
+  --accent-foreground: var(--secondary-foreground);
+  --destructive: #b52532;
+  --border: #dce5eb;
+  --input: #b4c5d0;
+  --ring: #088579;
+  --sidebar: #102f37;
+  --sidebar-foreground: #e2f2f1;
+  --sidebar-primary: #7cebd6;
+  --sidebar-primary-foreground: #062a2d;
+  --sidebar-accent: #165853;
+  --sidebar-accent-foreground: #a5f6df;
+  --sidebar-border: #2a4850;
+  --sidebar-ring: #82e7db;
+  --chart-1: #0a9484;
+  --chart-2: #5485db;
+  --chart-3: #e7a139;
+  --chart-4: #9271c9;
+  --chart-5: #d76270;
+  background: var(--background);
+  color: var(--foreground);
+}
+.dark body:has(.staff) {
+  color-scheme: dark;
+  --background: #0d1822;
+  --foreground: #e5eff6;
+  --card: #152531;
+  --primary: #66dfc8;
+  --primary-foreground: #083531;
+  --secondary: #143f41;
+  --secondary-foreground: #91ecdc;
+  --muted: #233646;
+  --muted-foreground: #abbdcc;
+  --destructive: #ff99a2;
+  --border: #324352;
+  --input: #526978;
+  --ring: #59d6bf;
+  --sidebar: #0d252d;
+}
+@layer base {
+  body:has(.staff) * {
+    border-color: var(--border);
+  }
+  [data-slot]:is(button, a):not(:disabled),
+  .staff summary {
+    cursor: pointer;
+  }
+}
+.staff h1 {
+  font-size: clamp(1.55rem, 2.5vw, 1.9rem);
+  letter-spacing: -0.02em;
+}
+.staff h2 {
+  font-size: 1.125rem;
+}
+.staff [data-slot='card-title'] {
+  font-weight: 600;
+}
+.staff [data-slot='table-head'] {
+  color: var(--muted-foreground);
+  background: var(--muted);
+}
+.staff [data-slot='table-cell'] {
+  padding-block: 0.8rem;
+}
+:is(.staff, [data-mobile='true']) [data-slot='sidebar-menu-button'] {
+  gap: 0.8rem;
+  height: 2.75rem;
+  padding-inline: 0.85rem;
+  font-size: 0.95rem;
+}
+:is(.staff, [data-mobile='true']) [data-slot='sidebar-menu-button'] svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+:is(.staff, [data-mobile='true']) [data-slot='sidebar-menu-button'][data-active='true'] {
+  font-weight: 600;
+}
+.staff .card {
+  background: var(--card);
+  border-color: var(--border);
+  border-radius: 0.8rem;
+  padding: 1.25rem;
+}
+.staff :is(input, textarea, select):not([data-slot]) {
+  background: var(--card);
+  border-color: var(--input);
+}
+.staff button:not([data-slot]) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: 0.45rem;
+}
+.staff .soft,
+.staff button.soft:not([data-slot]) {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+body:has(.staff) [role='alert'] {
+  color: var(--destructive);
+}
+[data-slot='sidebar-separator'] {
+  width: auto;
+}
+.staff [data-slot='separator'][data-orientation='vertical'] {
+  align-self: center;
+  height: 1.35rem;
+}
