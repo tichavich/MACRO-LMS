@@ -39,3 +39,25 @@ test('T08 T29 exact scores, null, zero, peer fallback', () => {
   expect(result.peerReason).toContain('100%')
   expect(calculate(g, d.weights, [30, 40, 30], [80, 100]).development).toBe('86.80')
 })
+import { actionable } from '../src/worker/alerts'
+test('T33 no reminders waiting for instructor or peer', () => {
+  const d = fractions()
+  const p = { quests: {}, hints: {}, read: true, k: 'k', w: 'w', vote: 0 }
+  const s = { questions: [], people: { '1': p } }
+  expect(actionable('1', p, s, d)).toBe(false)
+  expect(
+    actionable(
+      '1',
+      {
+        ...p,
+        diagnosis: { teacher: '1', score: null, evidence: 'kw' },
+        quests: { 1: 'a', 2: 'b', 3: 'c', 4: 'd' },
+        submitted: '1',
+        learned: 'yes',
+        presentation: 'done',
+      },
+      { ...s, mapping: [0, 1, 2, 1, 0] },
+      d,
+    ),
+  ).toBe(false)
+})

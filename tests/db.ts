@@ -12,8 +12,14 @@ test('T14 migrations, Thai round trip on pooled connections, worker', async () =
       [1, 2].map(() =>
         withDB(p, async (c) => {
           await ready(c)
+          const [tables] = await c.query(
+            "SELECT TABLE_NAME FROM information_schema.tables WHERE TABLE_SCHEMA=DATABASE() AND TABLE_COLLATION <> 'utf8mb4_unicode_520_ci'",
+          )
+          assert.deepEqual(tables, [])
           await c.query('CREATE TEMPORARY TABLE words(w VARCHAR(50))')
           await c.execute('INSERT INTO words VALUES (?),(?),(?)', ['น้ำใจ 🎓', 'ขวด', 'กา'])
+          const [found] = await c.execute('SELECT w FROM words WHERE w LIKE ?', ['น้ำ%'])
+          assert.deepEqual(JSON.parse(JSON.stringify(found)), [{ w: 'น้ำใจ 🎓' }])
           const [rows] = await c.query('SELECT w FROM words ORDER BY w')
           assert.deepEqual(
             JSON.parse(JSON.stringify(rows)),

@@ -31,7 +31,22 @@ export async function roster(c: DB, a: Actor, op: string, data: Record<string, u
       'SELECT s.id,s.display_name FROM guardian_link g JOIN school_member s ON s.id=g.student_id WHERE guardian_id=? AND g.active AND s.active',
       [a.id],
     )
-    return { a, rooms, children }
+    const alerts =
+      a.role === 'TEACHER'
+        ? await rows(
+            c,
+            `SELECT t.run_id,t.phase,m.display_name FROM teacher_alert t JOIN unit_run r ON t.run_id=r.id JOIN class_member cm ON cm.class_id=r.class_id AND cm.member_id=? JOIN class_member pupil ON pupil.class_id=r.class_id AND pupil.member_id=t.member_id JOIN school_member m ON t.member_id=m.id WHERE t.school_id=? AND t.resolved_at IS NULL AND cm.active AND m.active AND pupil.active`,
+            [a.id, school],
+          )
+        : []
+    const rights = admin
+      ? await rows(
+          c,
+          `SELECT m.display_name,m.role,m.active,r.class_code,cm.can_confirm,cm.can_export FROM school_member m LEFT JOIN class_member cm ON cm.member_id=m.id AND cm.active LEFT JOIN course_class r ON r.id=cm.class_id WHERE m.school_id=? ORDER BY m.role,m.id`,
+          [school],
+        )
+      : []
+    return { a, rooms, children, alerts, rights }
   }
   if (op === 'child') {
     const [child] = await rows(

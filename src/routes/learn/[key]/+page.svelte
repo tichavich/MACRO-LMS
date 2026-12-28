@@ -13,6 +13,7 @@
   import type { Design } from '$lib/design'
   let { data }: PageProps = $props()
   type View = {
+    receipts: { item_code: string; score: string; status: string }[]
     review: ReviewView
     works: Work[]
     revision: number
@@ -43,7 +44,15 @@
     const n = ++pending
     try {
       const next = await api('lesson', { run: data.run, member: data.member, action: 'view', student })
-      if (n === pending && (!v || next.revision !== v.revision || next.id !== v.id)) v = next
+      if (
+        n === pending &&
+        (!v ||
+          next.revision !== v.revision ||
+          next.id !== v.id ||
+          JSON.stringify(v.receipts) !== JSON.stringify(next.receipts) ||
+          JSON.stringify(v.roster) !== JSON.stringify(next.roster))
+      )
+        v = next
     } catch (e) {
       if ((e as { status: number }).status === 403) v = undefined
       error = message(e)
@@ -61,12 +70,45 @@
     }
   }
   onMount(() => {
+    let socket: WebSocket | undefined,
+      stopped = false,
+      retry: ReturnType<typeof setTimeout>
+    function connect() {
+      if (stopped) return
+      const url = new URL('/live/' + data.run, location.href)
+      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+      socket = new WebSocket(url)
+      socket.onmessage = () => {
+        if (!document.hidden) void refresh()
+      }
+      socket.onclose = (e) => {
+        if (stopped) return
+        if (e.code === 1008) {
+          v = undefined
+          void refresh()
+          return
+        }
+        retry = setTimeout(connect, 5000)
+      }
+    }
+    function visible() {
+      if (!document.hidden) void refresh()
+    }
     void refresh()
+    connect()
+    document.addEventListener('visibilitychange', visible)
+    let ticks = 0
     const timer = setInterval(() => {
       now = Date.now()
-      if (!document.hidden) void refresh()
+      if (socket?.readyState !== WebSocket.OPEN || v?.phase === 'DONE' || ++ticks % 15 === 0) visible()
     }, 1000)
-    return () => clearInterval(timer)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      clearTimeout(retry)
+      socket?.close()
+      document.removeEventListener('visibilitychange', visible)
+    }
   })
 </script>
 
@@ -91,6 +133,16 @@
         </p>{/each}
     </details>
     {#if v.teacher}
+      <section class="card stack">
+        <h2>ภาพรวมห้องเรียน</h2>
+        <div class="row">
+          {#each ['M', 'A1', 'A2', 'C', 'R', 'O', 'DONE'] as stage}<span
+              class="soft px-3 py-2 rounded-lg"
+            >
+              {stage} · {v.roster?.filter((m) => m.phase === stage).length ?? 0}
+            </span>{/each}
+        </div>
+      </section>
       <label>
         เลือกผู้เรียน<select
           value={v.id}
@@ -239,6 +291,12 @@
           design={v.design}
           {act}
         />{/if}
+      {#if v.p.result}<section class="card stack">
+          <h3>สถานะทะเบียน · รุ่น {v.p.result.version}</h3>
+          {#each v.receipts as receipt}<p>
+              {receipt.item_code} · {receipt.score} · {receipt.status}
+            </p>{:else}<p>ยังไม่ได้ออกไฟล์</p>{/each}
+        </section>{/if}
     {/key}
     {#if v.teacher}<Registry run={data.run} />{/if}
   {/if}

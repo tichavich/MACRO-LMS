@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { learning, play } from './support'
+import { learning, play, send } from './support'
 test('T01–03 T20 T22 T23 live board, quotas, quiz resume', async ({ page, browser }) => {
   const {
     login,
@@ -50,4 +50,20 @@ test('T01–03 T20 T22 T23 live board, quotas, quiz resume', async ({ page, brow
   expect((await b('view')).elective).toBe(1)
   await b('draft', { text }, 403)
   await second.close()
+})
+test('T16 WebSocket revokes a suspended account without sharing student data', async ({ page }) => {
+  const { run, login, ids } = await learning()
+  const admin = await login('admin')
+  await login('0001', page.request)
+  const frames: string[] = []
+  const live = page.waitForEvent('websocket')
+  page.on('websocket', (s) => s.on('framereceived', (f) => frames.push(String(f.payload))))
+  await page.goto('/learn/' + run)
+  const socket = await live
+  await expect.poll(() => frames.length).toBeGreaterThan(0)
+  expect(Object.keys(JSON.parse(frames[0])).sort()).toEqual(['revision', 'run', 'type'])
+  const closed = socket.waitForEvent('close', { timeout: 3500 })
+  await send(admin, 'suspend', { id: ids[0] })
+  await closed
+  await expect(page).toHaveURL(/login/)
 })

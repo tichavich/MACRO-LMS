@@ -16,4 +16,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: bash tests/database.sh ${{ matrix.mariadb }} npm run verify
+      - run: bash tests/database.sh ${{ matrix.mariadb }} bash tests/pilot.sh

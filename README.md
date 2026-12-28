@@ -32,3 +32,17 @@ CSV ใช้ UTF-8 และเก็บรหัสนักเรียนเ
 school_code,term_code,offering_code,class_code,student_code,display_name,enrollment_status
 DEMO,2569-1,MATH101,M1-2,0007,นักเรียนเจ็ด,ACTIVE
 ```
+
+## การตรวจนำร่อง
+
+ใช้ bash tests/database.sh 11.4 bash tests/pilot.sh หรือแทน 11.4 ด้วย 10.6 เพื่อทดสอบตั้งแต่ฐานเปล่า เรียนด้วยข้อมูลสมมติ ส่งออก และตรวจการกู้ฐานใหม่ใน container ที่ปิดเครือข่าย การซ้อมนี้ใช้เฉพาะฐานทดสอบชั่วคราว ทั้งสอง container จะหยุดเมื่อจบ ตรวจจำนวนชิ้นงาน ผลรับรอง รุ่นหน่วย ไฟล์ รายการส่งออก และ SHA-256 ของ dump ที่จัดลำดับเหมือนกัน
+
+ตั้งวันหยุดหรือวันระบบหยุดให้บริการในตาราง school_closure รายโรงเรียนก่อนวันดังกล่าว วันเสาร์อาทิตย์ไม่นับ worker ใช้เขตเวลาของโรงเรียน บันทึกเฉพาะวันที่ตรวจพบว่าผู้เรียนลงมือทำได้จริง ไม่มีการเดาวันที่ worker ไม่ได้ทำงาน ครูเปิดห้องของฉันเพื่อดูการแจ้งเตือน ไม่มีการส่งข้อความภายนอก
+
+- [โครงสร้างและข้อจำกัด](docs/architecture.md)
+- [สิทธิ์ตามบทบาท](docs/permission-matrix.md)
+- [ขั้นตอนตรวจรับสำหรับโรงเรียน](docs/testing/acceptance-tests.md)
+
+การเชื่อมต่อสดใช้ WebSocket เส้นทาง /live/{run} ใน Vite และ Node ต้องส่งต่อ upgrade ที่ reverse proxy และตั้ง ORIGIN ให้ตรงกับต้นทางภายนอก HTTP ใช้งานได้เมื่อเชื่อมต่อสดไม่ได้ ดู [สัญญา API](docs/openapi.yaml)
+
+คำสั่งเฉพาะส่วนใช้ npm run test:unit, npm run test:integration, npm run test:contract และ npm run test:a11y สองคำสั่งท้ายใช้ผล build ล่าสุด การตรวจผ่าน API และการตรวจคำขอพร้อมกันรวมอยู่ใน npm run test:e2e

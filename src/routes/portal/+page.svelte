@@ -7,6 +7,17 @@
   let user = $derived(data.user)
   let office = $derived(['ADMIN', 'REGISTRAR'].includes(user.role))
   type Person = { id: string; display_name: string; student_code: string }
+  let alerts = $state<{ run_id: string; phase: string; display_name: string }[]>([]),
+    rights = $state<
+      {
+        display_name: string
+        role: string
+        active: number
+        class_code: string
+        can_confirm: number
+        can_export: number
+      }[]
+    >([])
   let runs = $state<{ id: string; class_id: string; design: { title: string }; due: string }[]>([])
   let rooms = $state<{ id: string; class_code: string; offering_code: string }[]>([]),
     children = $state<Person[]>([]),
@@ -26,6 +37,8 @@
     void run(async () => {
       const home = await api('home')
       rooms = home.rooms
+      alerts = home.alerts
+      rights = home.rights
       runs = await api('runs')
       children = home.children
     })
@@ -45,6 +58,20 @@
       ออกจากระบบ
     </button>
   </div>
+  {#if alerts.length}<section class="card stack">
+      <h2>ติดตามผู้เรียนที่ทำงานได้เกิน 5 วันเรียน</h2>
+      {#each alerts as item}<a class="btn soft" href={'/learn/' + item.run_id}>
+          {item.display_name} · ขั้น {item.phase}
+        </a>{/each}
+    </section>{/if}
+  {#if rights.length}<details class="card stack">
+      <summary>รายงานสิทธิ์ในโรงเรียน</summary>{#each rights as r}<p>
+          {r.display_name} · {r.role} · {r.class_code ?? '–'}
+          {r.active ? '' : 'ระงับ'}
+          {r.can_confirm ? 'รับรองผล' : ''}
+          {r.can_export ? 'ส่งออก' : ''}
+        </p>{/each}
+    </details>{/if}
   <p>{user.display_name} · {user.code} · {user.role}</p>
   {#if user.role === 'REGISTRAR'}<Registry />{/if}
   {#if user.role === 'TEACHER'}<a class="btn" href="/studio">ออกแบบหน่วย</a>{/if}

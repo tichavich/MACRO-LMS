@@ -68,6 +68,13 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
     return {
       design,
       revision: r.revision,
+      receipts: p.result
+        ? await rows(
+            c,
+            'SELECT i.item_code,i.score,i.status FROM export_item i JOIN result_version v ON v.id=i.result_id WHERE v.run_id=? AND v.member_id=? AND v.version=?',
+            [run, id, p.result.version],
+          )
+        : [],
       works: await history(ctx, id),
       review: reviews(ctx, id),
       teacher,
