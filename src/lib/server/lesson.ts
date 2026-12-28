@@ -1,3 +1,4 @@
+import { artifact, history } from './artifact'
 import { z } from 'zod'
 import { rows, change, type DB } from './db'
 import { requireThat, room, sha, type Actor } from './access'
@@ -33,6 +34,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
   const action = z.string().max(40).parse(d.action)
   const ctx = await accessRun(c, a, identifier.parse(d.run), action !== 'view')
   const { run, r, teacher, members, s, design } = ctx
+  if (d.member !== undefined) requireThat(d.member === a.id)
   const id = teacher ? (d.student ? identifier.parse(d.student) : members[0]?.id) : a.id
   requireThat((teacher && !id) || members.some((m) => m.id === id))
   const p: Student = s.people[id] ?? { quests: {}, hints: {} }
@@ -64,6 +66,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
     return {
       design,
       revision: r.revision,
+      works: await history(ctx, id),
       teacher,
       id,
       roster,
@@ -161,6 +164,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       break
     case 'team':
       requireThat(id && !p.team)
+      requireThat(!Object.values(s.people).some((x) => x.team === String(d.team).trim() && x.submitted))
       p.team = z.string().trim().min(1).max(50).parse(d.team)
       p.role = note()
       break
@@ -194,6 +198,12 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       }
       break
     }
+    case 'L':
+    case 'draft':
+    case 'submit':
+    case 'restore':
+      Object.assign(result, await artifact(ctx, action, d))
+      break
     default:
       requireThat(false, 403, 'ยังทำกิจกรรมนี้ไม่ได้')
   }

@@ -79,3 +79,10 @@ export async function learning(group = false, quiz = false, count = 1) {
   }
   return { ...f, teach, players, ids, clients, map, complete }
 }
+export const work = {
+  base: null,
+  body: 'ตารางแบ่งพิซซ่า น้ำใจ 🎓',
+  summary: 'ทุกคนได้เท่ากัน',
+  sources: 'บทอ่านในหน่วย',
+  checked: true,
+}

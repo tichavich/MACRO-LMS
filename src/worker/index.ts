@@ -7,6 +7,9 @@ try {
   do {
     await withDB(p, async (c) => {
       await ready(c)
+      await c.query(
+        'DELETE FROM file_object WHERE created_at<UTC_TIMESTAMP()-INTERVAL 1 DAY AND NOT EXISTS(SELECT 1 FROM artifact_version WHERE file_id=file_object.id)',
+      )
     })
     console.log('worker ready')
     if (process.argv.includes('--once')) break

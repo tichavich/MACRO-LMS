@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Artifact from '$lib/Artifact.svelte'
+  import type { Work } from '$lib/lesson'
   import { onMount } from 'svelte'
   import { api, message } from '$lib/api'
   import Task from '$lib/Task.svelte'
@@ -7,6 +9,7 @@
   import type { Design } from '$lib/design'
   let { data }: PageProps = $props()
   type View = {
+    works: Work[]
     revision: number
     teacher: boolean
     id: string
@@ -34,7 +37,7 @@
   async function refresh() {
     const n = ++pending
     try {
-      const next = await api('lesson', { run: data.run, action: 'view', student })
+      const next = await api('lesson', { run: data.run, member: data.member, action: 'view', student })
       if (n === pending && (!v || next.revision !== v.revision || next.id !== v.id)) v = next
     } catch (e) {
       if ((e as { status: number }).status === 403) v = undefined
@@ -44,7 +47,7 @@
   async function act(action: string, d: object = {}) {
     error = ''
     try {
-      const res = await api('lesson', { run: data.run, action, student, ...d })
+      const res = await api('lesson', { run: data.run, member: data.member, action, student, ...d })
       await refresh()
       return res
     } catch (e) {
@@ -210,6 +213,15 @@
         </details>
       {/if}
       <h2>ขั้นปัจจุบัน · {v.phase}</h2>
+      {#if ['C', 'R', 'O', 'DONE'].includes(v.phase)}<Artifact
+          works={v.works}
+          p={v.p}
+          run={data.run}
+          member={data.member}
+          teacher={v.teacher}
+          {act}
+          {refresh}
+        />{/if}
     {/key}
   {/if}
 </div>

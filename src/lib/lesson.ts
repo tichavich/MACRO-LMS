@@ -1,5 +1,7 @@
 import type { Design } from './design'
 export type Student = {
+  learned?: string
+  submitted?: string
   read?: boolean
   k?: string
   w?: string
@@ -41,6 +43,21 @@ export function progress(p: Student, s: Lesson, d: Design) {
       ? 'A1'
       : percent < 100 || (d.quiz && !p.quiz?.done) || (d.group && !p.team)
         ? 'A2'
-        : 'C'
+        : p.learned && p.submitted
+          ? 'R'
+          : 'C'
   return { phase, percent, missing, elective, level: level(p.diagnosis?.score) }
+}
+export type Work = {
+  id: string
+  body: string
+  summary: string
+  sources: string
+  status: string
+  file_id: string | null
+  parent_id: string | null
+  reason?: string
+}
+export function owner(d: Design, p: Student, id: string) {
+  return d.group ? 'team:' + p.team : 'person:' + id
 }
