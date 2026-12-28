@@ -14,3 +14,13 @@ test('T18 coverage, cycles, unreachable quota, nonblocking time', () => {
   d.quota = 2
   expect(validate(d).errors).toHaveLength(4)
 })
+import { level } from '../src/lib/lesson'
+test('T21 diagnostic thresholds', () =>
+  expect([49.99, 50, 79.99, 80, null, undefined].map(level)).toEqual([
+    'REMEDIAL',
+    'CORE',
+    'CORE',
+    'ENRICHMENT',
+    'CORE',
+    'A1',
+  ]))

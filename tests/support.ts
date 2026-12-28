@@ -46,3 +46,36 @@ export async function classroom(group = false, quiz = false) {
   const run = (await send(teacher, 'open', open)).id
   return { ...f, teacher, rooms, design, version, open, run }
 }
+export function play(actor: APIRequestContext, run: string) {
+  return (action: string, d: object = {}, status = 200, key?: string) =>
+    send(actor, 'lesson', { action, run, ...d }, status, key)
+}
+export async function learning(group = false, quiz = false, count = 1) {
+  const f = await classroom(group, quiz)
+  const teach = play(f.teacher, f.run)
+  const clients = await Promise.all(Array.from({ length: count }, (_, i) => f.login('000' + (i + 1))))
+  const players = clients.map((c) => play(c, f.run))
+  const ids: string[] = []
+  for (const [i, p] of players.entries()) {
+    ids.push((await p('view')).id)
+    await p('read')
+    await p('kw', { k: 'รู้เรื่องส่วน', w: 'วิธีแบ่ง ' + i })
+    await p('question', { text: 'เราจะแบ่งอาหารให้ทุกคนเท่ากันได้อย่างไร' })
+  }
+  async function map() {
+    await teach('topics', { topics: ['แบ่ง', 'เทียบ', 'ใช้จริง'] })
+    for (const p of players) await p('vote', { index: 0 })
+    await teach('close')
+    await teach('map', { mapping: [0, 1, 1, 2, 2] })
+    for (const student of ids) await teach('diagnose', { student, score: null, text: 'พิจารณาจาก K/W' })
+  }
+  async function complete() {
+    await map()
+    for (const [i, p] of players.entries()) {
+      if (group)
+        await teach('team', { student: ids[i], team: 'ทีม' + Math.floor(i / 2), text: 'คนที่ ' + i })
+      for (const q of [1, 2, 3, 4]) await p('quest', { q, text: 'คำตอบ ' + q })
+    }
+  }
+  return { ...f, teach, players, ids, clients, map, complete }
+}

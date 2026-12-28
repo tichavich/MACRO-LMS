@@ -1,0 +1,1 @@
+ALTER TABLE unit_run ADD state JSON;

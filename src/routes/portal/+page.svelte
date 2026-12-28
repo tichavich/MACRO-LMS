@@ -6,6 +6,7 @@
   let user = $derived(data.user)
   let office = $derived(['ADMIN', 'REGISTRAR'].includes(user.role))
   type Person = { id: string; display_name: string; student_code: string }
+  let runs = $state<{ id: string; class_id: string; design: { title: string }; due: string }[]>([])
   let rooms = $state<{ id: string; class_code: string; offering_code: string }[]>([]),
     children = $state<Person[]>([]),
     students = $state<Person[]>([]),
@@ -24,6 +25,7 @@
     void run(async () => {
       const home = await api('home')
       rooms = home.rooms
+      runs = await api('runs')
       children = home.children
     })
   })
@@ -48,6 +50,9 @@
   <div class="grid gap-4 md:grid-cols-2">
     {#each rooms as r}<section class="card stack">
         <h2>{r.offering_code} · {r.class_code}</h2>
+        {#each runs.filter((x) => x.class_id === r.id) as unit}<a class="btn" href={'/learn/' + unit.id}>
+            {unit.design.title} · {unit.due}
+          </a>{/each}
         {#if office || user.role === 'TEACHER'}<button
             onclick={() =>
               run(async () => {

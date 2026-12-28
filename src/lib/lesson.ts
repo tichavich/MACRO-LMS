@@ -1,0 +1,46 @@
+import type { Design } from './design'
+export type Student = {
+  read?: boolean
+  k?: string
+  w?: string
+  vote?: number
+  makeup?: string
+  diagnosis?: { score: number | null; evidence: string; teacher: string }
+  team?: string
+  role?: string
+  quests: Record<number, string>
+  hints: Record<number, number>
+  quiz?: { end: number; answer: string; done?: boolean; score?: number }
+}
+export type Lesson = {
+  people: Record<string, Student>
+  questions: { author: string; text: string; likes: string[] }[]
+  topics?: string[]
+  closed?: boolean
+  mapping?: number[]
+}
+export function level(score: number | null | undefined) {
+  return score === undefined
+    ? 'A1'
+    : score === null
+      ? 'CORE'
+      : score < 50
+        ? 'REMEDIAL'
+        : score < 80
+          ? 'CORE'
+          : 'ENRICHMENT'
+}
+export function progress(p: Student, s: Lesson, d: Design) {
+  const m = p.read && p.k && p.w && (p.makeup || p.vote !== undefined)
+  const missing = [1, 2, 3].filter((i) => !p.quests[i])
+  const elective = Math.max(0, d.quota - [4, 5].filter((i) => p.quests[i]).length)
+  const percent = Math.round(100 * (1 - (missing.length + elective) / (3 + d.quota)))
+  const phase = !m
+    ? 'M'
+    : !p.diagnosis || !s.mapping
+      ? 'A1'
+      : percent < 100 || (d.quiz && !p.quiz?.done) || (d.group && !p.team)
+        ? 'A2'
+        : 'C'
+  return { phase, percent, missing, elective, level: level(p.diagnosis?.score) }
+}
