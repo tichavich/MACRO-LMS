@@ -1,0 +1,1 @@
+ALTER TABLE session ADD member_id BIGINT UNSIGNED NOT NULL, ADD FOREIGN KEY(member_id) REFERENCES school_member(id);

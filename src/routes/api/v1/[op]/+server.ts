@@ -1,0 +1,97 @@
+import { json, isHttpError } from '@sveltejs/kit'
+import { env } from '$env/dynamic/private'
+import { randomBytes } from 'node:crypto'
+import { hash, verify } from '@node-rs/argon2'
+import { z } from 'zod'
+import type { RequestHandler } from './$types'
+import { tx, rows, change } from '$lib/server/db'
+import { actor, requireThat, sha } from '$lib/server/access'
+import { roster } from '$lib/server/roster'
+const headers = { 'cache-control': 'private, no-store' }
+export const POST: RequestHandler = async ({ request, cookies, url, params: { op } }) => {
+  try {
+    requireThat(
+      request.headers.get('origin') === url.origin &&
+        request.headers.get('content-type') === 'application/json',
+    )
+    const d = z.record(z.string(), z.unknown()).parse(await request.json())
+    const output = await tx(env, async (c) => {
+      if (op === 'login') {
+        const login = z.string().trim().toLowerCase().min(1).max(191).parse(d.login)
+        const password = z.string().max(256).parse(d.password)
+        const digest = sha(login)
+        requireThat(
+          (
+            await rows(
+              c,
+              'SELECT COUNT(*) n FROM login_attempt WHERE login_hash=? AND created_at>UTC_TIMESTAMP()-INTERVAL 10 MINUTE',
+              [digest],
+            )
+          )[0].n < 8,
+          429,
+          'ลองอีกครั้งใน 10 นาที',
+        )
+        const [u] = await rows(
+          c,
+          `SELECT u.*,m.id mid FROM user_account u JOIN school_member m ON u.id=m.user_id WHERE u.login=? AND u.status='ACTIVE' AND m.active ORDER BY m.id LIMIT 1`,
+          [login],
+        )
+        if (!u || !(await verify(u.password_hash.toString(), password))) {
+          await change(c, 'INSERT INTO login_attempt(login_hash) VALUES (?)', [digest])
+          return null
+        }
+        const token = randomBytes(32).toString('hex')
+        await change(
+          c,
+          'INSERT INTO session(user_id,member_id,token_hash,expires_at) VALUES (?,?,?,UTC_TIMESTAMP()+INTERVAL 8 HOUR)',
+          [u.id, u.mid, sha(token)],
+        )
+        cookies.set('macro', token, {
+          path: '/',
+          sameSite: 'lax',
+          httpOnly: true,
+          secure: url.protocol === 'https:',
+          maxAge: 28800,
+        })
+        return { ok: true }
+      }
+      if (op === 'activate') {
+        const pw = z.string().min(12).max(256).parse(d.password)
+        const [i] = await rows(
+          c,
+          'SELECT i.id,m.user_id FROM invite i JOIN school_member m ON i.member_id=m.id WHERE digest=? AND m.active AND used_at IS NULL AND expires_at>UTC_TIMESTAMP() FOR UPDATE',
+          [sha(z.string().parse(d.token))],
+        )
+        requireThat(i, 422, 'รหัสหมดอายุหรือใช้ไปแล้ว')
+        await change(
+          c,
+          "UPDATE user_account SET password_hash=?,status='ACTIVE' WHERE id=? AND status IN ('INVITED','ACTIVE')",
+          [await hash(pw, { algorithm: 2 }), i.user_id],
+        )
+        await change(c, 'UPDATE session SET revoked_at=UTC_TIMESTAMP() WHERE user_id=?', [i.user_id])
+        await change(c, 'UPDATE invite SET used_at=UTC_TIMESTAMP() WHERE id=?', [i.id])
+        return { ok: true }
+      }
+      const token = cookies.get('macro')
+      if (op === 'logout') {
+        await change(c, 'UPDATE session SET revoked_at=UTC_TIMESTAMP() WHERE token_hash=?', [
+          sha(token ?? ''),
+        ])
+        cookies.delete('macro', { path: '/' })
+        return { ok: true }
+      }
+      const a = await actor(c, token)
+      return roster(c, a, op, d)
+    })
+    return output === null
+      ? json({ message: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' }, { headers, status: 401 })
+      : json(output, { headers })
+  } catch (e) {
+    if (isHttpError(e)) return json(e.body, { headers, status: e.status })
+    if (e instanceof z.ZodError || e instanceof SyntaxError)
+      return json({ message: 'กรุณาตรวจข้อมูลให้ครบถ้วน' }, { status: 422, headers })
+    if ((e as { code?: string }).code === 'ER_DUP_ENTRY')
+      return json({ message: 'ข้อมูลซ้ำ' }, { status: 409, headers })
+    throw e
+  }
+}

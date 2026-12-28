@@ -1,0 +1,6 @@
+CREATE TABLE login_attempt (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  login_hash BINARY(32) NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX(login_hash,created_at)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci;

@@ -21,3 +21,14 @@ npm run worker:dev
 ติดตั้ง Chromium ด้วย npx playwright install chromium หรือกำหนด CHROMIUM_PATH แล้วใช้ npm run verify สำหรับฐานทดสอบบนเครื่อง หรือใช้ Docker สร้างฐานชั่วคราวด้วย bash tests/database.sh 11.4 npm run verify เปลี่ยนเป็น 10.6 เพื่อตรวจอีกรุ่น ชุดทดสอบไม่ล้างฐานที่มีอยู่
 
 ใช้ migration เลขถัดไป หนึ่งคำสั่งต่อไฟล์ และปรับชื่อรุ่นที่ตรวจใน ready สำรองก่อนอัปเกรด หาก DDL หยุดกลางทางให้ตรวจตารางกับ schema_migration ก่อนรันซ้ำ
+
+## บัญชีฝึก
+
+ตั้ง DEMO_PASSWORD ในสภาพแวดล้อมส่วนตัวอย่างน้อย 12 ตัวอักษร แล้วใช้ NODE_ENV=development ENABLE_DEMO_SEED=true npm run db:seed:demo เพียงครั้งเดียวบน macrodev ชื่อผู้ใช้ DEMO.teacher, DEMO.admin, DEMO.registrar, DEMO.assistant, DEMO.parent, DEMO.0001 ถึง DEMO.0006 เปลี่ยน DEMO เป็น OTHER เพื่อทดสอบขอบเขตโรงเรียน ระบบไม่เขียนทับข้อมูลโรงเรียนที่มีอยู่
+
+CSV ใช้ UTF-8 และเก็บรหัสนักเรียนเป็นข้อความ ตัวอย่างนำเข้าแล้วให้ผู้ดูแลออกรหัสเชิญจากรายชื่อ รหัสใช้ได้ครั้งเดียวภายใน 30 นาที
+
+```csv
+school_code,term_code,offering_code,class_code,student_code,display_name,enrollment_status
+DEMO,2569-1,MATH101,M1-2,0007,นักเรียนเจ็ด,ACTIVE
+```
