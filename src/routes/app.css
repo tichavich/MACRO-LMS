@@ -1,0 +1,100 @@
+@import 'tailwindcss';
+body {
+  font-family: 'IBM Plex Sans Thai', sans-serif;
+  background: #fbfaf6;
+  color: #153f3d;
+  overflow-wrap: anywhere;
+}
+.wrap {
+  width: min(92%, 1152px);
+  margin: auto;
+}
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.35;
+}
+h1 {
+  font-size: clamp(1.55rem, 4vw, 2.8rem);
+}
+h2 {
+  font-size: 1.4rem;
+}
+h3 {
+  font-size: 1.12rem;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+  background: #145854;
+  color: white;
+  border-radius: 0.8rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+button:hover,
+.btn:hover {
+  filter: brightness(0.9);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #865004;
+  outline-offset: 3px;
+}
+input,
+textarea,
+select {
+  display: block;
+  background: #fff;
+  border: 1px solid #65827f;
+  border-radius: 0.6rem;
+  padding: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+input[type='checkbox'] {
+  display: inline;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+label {
+  display: block;
+  font-weight: 600;
+}
+textarea {
+  min-height: 7rem;
+}
+.card {
+  border: 1px solid #dce3dd;
+  background: white;
+  border-radius: 1.3rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  min-width: 0;
+}
+.stack > * + * {
+  margin-top: 1rem;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.soft {
+  background: #e2f2e8;
+  color: #153f3d;
+}
+[role='alert'] {
+  color: #922c24;
+  font-weight: 600;
+}
