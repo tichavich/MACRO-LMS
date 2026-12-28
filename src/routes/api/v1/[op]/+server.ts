@@ -1,3 +1,4 @@
+import { studio } from '$lib/server/studio'
 import { json, isHttpError } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
 import { randomBytes } from 'node:crypto'
@@ -81,6 +82,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
         return { ok: true }
       }
       const a = await actor(c, token)
+      if (['runs', 'versions', 'design', 'open'].includes(op)) return studio(c, a, op, d)
       return roster(c, a, op, d)
     })
     return output === null

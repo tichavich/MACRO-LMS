@@ -35,3 +35,14 @@ export async function fixture() {
   }
   return { login, school, password }
 }
+import { fractions } from '../src/lib/design'
+export async function classroom(group = false, quiz = false) {
+  const f = await fixture()
+  const teacher = await f.login('teacher')
+  const { rooms } = await send(teacher, 'home')
+  const design = { ...fractions(), group, quiz }
+  const version = (await send(teacher, 'design', { design })).id
+  const open = { version, due: '2030-12-31', classId: rooms[0].id }
+  const run = (await send(teacher, 'open', open)).id
+  return { ...f, teacher, rooms, design, version, open, run }
+}
