@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 test('T14 T32 health and accessibility', async ({ page, request }) => {
   for (const path of ['live', 'ready']) expect((await request.get('/health/' + path)).ok()).toBe(true)
-  await page.goto('/')
+  await page.goto('/try')
   await page.locator('html').evaluate((el) => (el.style.fontSize = '20px'))
   for (const width of [360, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 })

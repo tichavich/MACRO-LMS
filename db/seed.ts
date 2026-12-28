@@ -1,3 +1,4 @@
+import { seedCatalog } from './catalog.ts'
 import { hash } from '@node-rs/argon2'
 import { pool, withDB, change, rows, type DB } from '../src/lib/server/db.ts'
 export async function seed(c: DB, password: string, suffix: string) {
@@ -75,6 +76,7 @@ export async function seed(c: DB, password: string, suffix: string) {
           }
       }
     }
+    if (suffix === '') await seedCatalog(c, 'DEMO')
     await c.commit()
   } catch (e) {
     await c.rollback()

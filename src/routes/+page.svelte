@@ -1,97 +1,85 @@
 <script lang="ts">
-  import { Minus, Plus, Clock3, Users } from '@lucide/svelte'
-  let people = $state(4),
-    stage = $state(0)
-  const steps = [
-    ['M', 'ตั้งคำถาม', 'จะแบ่งพิซซ่าหนึ่งถาดให้เพื่อนทุกคนได้เท่ากันอย่างไร', '#f5dda2', 1],
-    ['A', 'ลงมือทดลอง', 'ลองเพิ่มจำนวนคน แล้วสังเกตขนาดชิ้นพิซซ่าที่แต่ละคนได้รับ', '#c9e5fa', 4],
-    ['C', 'สร้างชิ้นงาน', 'วาดแผนภาพแสดงเศษส่วนของพิซซ่าแต่ละชิ้น พร้อมอธิบายวิธีแบ่ง', '#cfead8', 3],
-    ['R', 'แลกเปลี่ยน', 'เปรียบเทียบวิธีแบ่งกับเพื่อน แล้วบันทึกสิ่งที่ได้เรียนรู้', '#e6daf7', 2],
-    ['O', 'ใช้จริง', 'ลองแบ่งอาหารที่บ้านอย่างเท่าเทียม แล้วบันทึกผล', '#ffd9c4', 2],
-  ] as const
-  let a = $derived(Math.PI / people)
+  import { ArrowRight, Search, Sparkles, Megaphone, ChevronRight } from '@lucide/svelte'
+  import CourseCard from '$lib/CourseCard.svelte'
+  import Pathway from '$lib/Pathway.svelte'
+  import type { PageProps } from './$types'
+  let { data }: PageProps = $props()
+  const date = new Intl.DateTimeFormat('th-TH', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Bangkok',
+  })
 </script>
 
-<p class="mb-5 font-semibold">คณิตศาสตร์ ม.1　/　หน่วยที่ 3 · เศษส่วน</p>
-<section class="grid items-center sm:grid-cols-2 p-[5%] rounded-4xl bg-[#e2f2e8] gap-3">
-  <div class="stack">
-    <span class="inline-block bg-white rounded-full px-4 py-1 text-sm font-semibold">
-      กิจกรรมทดลอง · เศษส่วน
-    </span>
-    <h1 class="text-[clamp(2rem,5vw,4rem)]">แบ่งพิซซ่า<br />ให้เท่ากันทุกคน</h1>
-    <div class="row"><Users />จำนวนคน</div>
-    <div class="row">
-      <button aria-label="ลดจำนวนคน" disabled={people === 2} onclick={() => people--}><Minus /></button>
-      <strong class="text-2xl px-3">{people}</strong>
-      <button aria-label="เพิ่มจำนวนคน" disabled={people === 8} onclick={() => people++}><Plus /></button>
-    </div>
-    <output class="block text-lg">แต่ละคนได้ <b class="text-3xl mx-1">1/{people}</b> ถาด</output>
+<svelte:head><title>MACRO LMS · เรียนรู้ผ่านการลงมือทำ</title></svelte:head>
+<section class="welcome">
+  <div class="welcome-copy">
+    <h1>
+      เปิดโลกการเรียนรู้<br />ไปกับ
+      <span>
+        MACRO<svg aria-hidden="true" viewBox="0 0 230 15">
+          <path d="M3 12Q112 -4 227 9Q105 6 4 15Z" fill="#ff9245" />
+        </svg>
+      </span>
+    </h1>
+    <p>ค้นพบหลักสูตรที่สนใจ เรียนรู้ผ่านการลงมือทำ<br class="wide" />และนำความรู้ไปใช้ได้จริง</p>
+    <form class="searchbox" action="/courses" role="search">
+      <Search size={23} /><input
+        aria-label="ค้นหาหลักสูตร"
+        name="q"
+        placeholder="ค้นหาหลักสูตร วิชา หรือผู้สอน"
+        type="search"
+        maxlength="100"
+      />
+      <button>ค้นหา</button>
+    </form>
   </div>
-  <svg
-    role="img"
-    aria-label={'พิซซ่าแบ่งเป็น ' + people + ' ส่วนเท่ากัน'}
-    viewBox="-205 -205 410 420"
-    class="max-h-96 w-full"
-  >
-    <circle cy="9" r="191" fill="#c1dccf" /><circle r="191" fill="white" /><circle
-      r="172"
-      fill="#f6f3e9"
-    />
-    {#each Array(people) as _, i}
-      <g transform={'rotate(' + ((i * 360) / people - 36) + ') translate(' + (i === 0 ? 21 : 0) + ' 0)'}>
-        {#each [[153, '#b55e26'], [148, '#ec9940'], [133, '#d45230'], [126, '#ffcf63']] as [r, color]}
-          <path
-            d={'M0 0 L' +
-              Number(r) * Math.cos(a) +
-              ' ' +
-              -Number(r) * Math.sin(a) +
-              ' A' +
-              r +
-              ' ' +
-              r +
-              ' 0 0 1 ' +
-              Number(r) * Math.cos(a) +
-              ' ' +
-              Number(r) * Math.sin(a) +
-              'Z'}
-            fill={String(color)}
-            stroke="#fff8e8"
-            stroke-width="2"
-          />
-        {/each}
-        {#each Array(Math.ceil(12 / people)) as _, j}
-          <g
-            transform={'rotate(' +
-              (((j + 0.5) * 360) / people / Math.ceil(12 / people) - 180 / people) +
-              ')'}
-          >
-            <circle cx={j % 2 ? 80 : 97} r="16" fill="#be3c27" /><circle
-              cx={j % 2 ? 78 : 95}
-              cy="-2"
-              r="13"
-              fill="#ea5a37"
-            />
-            <circle cx={j % 2 ? 110 : 61} r="7" stroke="#433636" stroke-width="5" fill="none" />
-            <ellipse cx="109" cy="-17" rx="12" ry="6" fill="#43834c" transform="rotate(-32 109 -17)" />
-          </g>{/each}
-      </g>{/each}
-  </svg>
+  <img class="hero-art" src="/art/learn.svg" alt="" />
 </section>
-<div class="row justify-between mt-8 mb-4">
-  <h2>เส้นทางการเรียนรู้</h2>
-  <span class="row"><Clock3 size={18} />12 ชั่วโมง</span>
-</div>
-<div class="grid grid-cols-5 gap-2">
-  {#each steps as s, i}<button
-      style:background={s[3]}
-      class={['text-[#153f3d]! flex-wrap px-1! border-2', stage !== i && 'border-transparent']}
-      aria-pressed={stage === i}
-      onclick={() => (stage = i)}
-    >
-      <b class="text-xl">{s[0]}</b><span class="sr-only md:not-sr-only">{s[1]}</span>
-    </button>{/each}
-</div>
-<section class="card mt-4" aria-live="polite">
-  <h3>{steps[stage][1]} · {steps[stage][4]} ชั่วโมง</h3>
-  <p>{steps[stage][2]}</p>
+<section class="block-section">
+  <div class="section-heading">
+    <h2><Sparkles class="spark" size={29} />{data.featured.length ? 'หลักสูตรแนะนำ' : 'หลักสูตรล่าสุด'}</h2>
+    <a href="/courses">ดูทั้งหมด <ArrowRight size={19} /></a>
+  </div>
+  {#if data.latest.length}
+    <div class="course-grid">
+      {#each data.featured.length ? data.featured : data.latest as course}<CourseCard {course} />{/each}
+    </div>
+  {:else}<div class="empty">
+      <p>ยังไม่มีหลักสูตรที่เผยแพร่</p>
+      <a href="/try">ทดลองเรียนเรื่องเศษส่วน →</a>
+    </div>{/if}
+</section>
+<section class="block-section updates">
+  <div>
+    <div class="section-heading"><h2>หลักสูตรใหม่</h2></div>
+    {#each data.latest as c}<a class="new-row" href={'/courses/' + c.id}>
+        <img src={'/art/' + c.cover + '.svg'} alt="" />
+        <div>
+          <strong>{c.title}</strong>
+          <p>{c.grade} · {date.format(new Date(c.publishedOn))}</p>
+        </div>
+        <ChevronRight size={19} />
+      </a>
+    {:else}<p>ติดตามหลักสูตรใหม่ได้ที่นี่</p>{/each}
+  </div>
+  <aside>
+    <h2><Megaphone /> ข่าวสารและประกาศ</h2>
+    <div>
+      <a href="/try">ทดลองเรียนฟรี · แบ่งพิซซ่าให้เท่ากันทุกคน <ArrowRight size={17} /></a>
+      <p>ลองเปลี่ยนจำนวนคนเพื่อดูว่าเศษส่วนเปลี่ยนไปอย่างไร โดยไม่ต้องเข้าสู่ระบบ</p>
+    </div>
+    <div>
+      <a href="/portal">สำหรับนักเรียนที่มีบัญชีแล้ว <ArrowRight size={17} /></a>
+      <p>เข้าเมนูห้องของฉันเพื่อดูรายวิชาที่ลงทะเบียนและกำหนดส่งงาน</p>
+    </div>
+  </aside>
+</section>
+<section class="block-section">
+  <div class="section-heading">
+    <h2>เรียนรู้ 5 ขั้นแบบ MACRO</h2>
+    <a href="/about">รู้จัก MACRO <ArrowRight size={18} /></a>
+  </div>
+  <Pathway />
 </section>
