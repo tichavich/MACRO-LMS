@@ -1,3 +1,4 @@
+import { review, reviews } from './review'
 import { artifact, history } from './artifact'
 import { z } from 'zod'
 import { rows, change, type DB } from './db'
@@ -67,6 +68,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       design,
       revision: r.revision,
       works: await history(ctx, id),
+      review: reviews(ctx, id),
       teacher,
       id,
       roster,
@@ -97,7 +99,12 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
   const index = () => z.number().int().nonnegative().parse(d.index)
   const note = () => line.parse(d.text)
   const result: Data = { ok: true, revision: Number(r.revision) + 1 }
-  if (['topics', 'close', 'map', 'diagnose', 'makeup', 'team'].includes(action)) requireThat(teacher)
+  if (
+    ['approve', 'assign', 'substitute', 'topics', 'close', 'map', 'diagnose', 'makeup', 'team'].includes(
+      action,
+    )
+  )
+    requireThat(teacher)
   else requireThat(!teacher)
   switch (action) {
     case 'read':
@@ -198,6 +205,14 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       }
       break
     }
+    case 'present':
+    case 'approve':
+    case 'assign':
+    case 'feedback':
+    case 'substitute':
+    case 'reflect':
+      await review(ctx, id, action, d)
+      break
     case 'L':
     case 'draft':
     case 'submit':

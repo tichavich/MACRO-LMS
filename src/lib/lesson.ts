@@ -1,5 +1,8 @@
 import type { Design } from './design'
 export type Student = {
+  presentation?: string
+  substitute?: { teacher: string; reason: string }
+  reflection?: { answers: string[]; reason: string; version: string }
   learned?: string
   submitted?: string
   read?: boolean
@@ -15,6 +18,8 @@ export type Student = {
   quiz?: { end: number; answer: string; done?: boolean; score?: number }
 }
 export type Lesson = {
+  copies?: Record<string, string>
+  reviews?: Review[]
   people: Record<string, Student>
   questions: { author: string; text: string; likes: string[] }[]
   topics?: string[]
@@ -44,7 +49,9 @@ export function progress(p: Student, s: Lesson, d: Design) {
       : percent < 100 || (d.quiz && !p.quiz?.done) || (d.group && !p.team)
         ? 'A2'
         : p.learned && p.submitted
-          ? 'R'
+          ? p.reflection
+            ? 'O'
+            : 'R'
           : 'C'
   return { phase, percent, missing, elective, level: level(p.diagnosis?.score) }
 }
@@ -61,3 +68,11 @@ export type Work = {
 export function owner(d: Design, p: Student, id: string) {
   return d.group ? 'team:' + p.team : 'person:' + id
 }
+export type Feedback = { first: string; second: string; advice: string; level: number }
+export type Review = { key: string; reviewer: string; version: string; feedback?: Feedback }
+export type ReviewView = {
+  tasks: { key: string; text: string; feedback?: Feedback; version?: string }[]
+  received: Feedback[]
+  approved: boolean
+}
+export const prompts = ['เรียนรู้อะไร', 'ทำอะไรได้ดี', 'ยังติดขัดอะไร', 'ครั้งหน้าจะทำอย่างไร']

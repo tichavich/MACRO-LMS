@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Review from '$lib/Review.svelte'
+  import type { ReviewView } from '$lib/lesson'
   import Artifact from '$lib/Artifact.svelte'
   import type { Work } from '$lib/lesson'
   import { onMount } from 'svelte'
@@ -9,6 +11,7 @@
   import type { Design } from '$lib/design'
   let { data }: PageProps = $props()
   type View = {
+    review: ReviewView
     works: Work[]
     revision: number
     teacher: boolean
@@ -221,6 +224,12 @@
           teacher={v.teacher}
           {act}
           {refresh}
+        />{/if}
+      {#if ['R', 'O', 'DONE'].includes(v.phase)}<Review
+          p={v.p}
+          review={v.review}
+          teacher={v.teacher}
+          {act}
         />{/if}
     {/key}
   {/if}

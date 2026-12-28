@@ -86,3 +86,29 @@ export const work = {
   sources: 'บทอ่านในหน่วย',
   checked: true,
 }
+export const reflection = {
+  a0: 'เทียบเศษส่วน',
+  a1: 'แบ่งเท่า ๆ กัน',
+  a2: 'การคูณ',
+  a3: 'ฝึกเพิ่ม',
+  reason: 'ตรวจครบแล้ว',
+}
+export async function presented(group = false, count = 1) {
+  const f = await learning(group, false, count)
+  await f.complete()
+  for (const [i, p] of f.players.entries()) {
+    const member = f.ids[i]
+    if (!group || i % 2 === 0) await p('submit', { ...work, member })
+    await p('L', { member, text: 'เข้าใจแล้ว' })
+    await p('present', { text: 'นำเสนอหน้าชั้นเรียน' })
+  }
+  return f
+}
+export async function impact() {
+  const f = await presented()
+  const p = f.players[0],
+    student = f.ids[0]
+  await f.teach('substitute', { student, text: 'ครูตรวจงานตัวอย่างแล้ว' })
+  await p('reflect', reflection)
+  return { ...f, p, student }
+}
