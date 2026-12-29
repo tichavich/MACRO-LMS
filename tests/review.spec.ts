@@ -111,3 +111,62 @@ test('P11.1 preview, return, exact approval and freeze after anonymous distribut
   await f.teach('returnCopy', { ...d, student, revision: 6, note: 'แก้ไข' }, 409)
   expect((await p('view')).p.submitted).toBe(version)
 })
+import AxeBuilder from '@axe-core/playwright'
+test('P11.2 T27 T32 inline Thai error focuses only the invalid review, preserves both forms', async ({
+  page,
+}) => {
+  const f = await presented(false, 3)
+  for (const [i, p] of f.players.entries()) {
+    const d = { version: (await p('view')).p.submitted, checked: true, text: 'งานแบ่งส่วนที่ ' + i }
+    await p('submitCopy', { ...d, revision: 0 })
+    await f.teach('approve', { ...d, revision: 1, student: f.ids[i] })
+  }
+  await f.teach('assign')
+  await f.login('0001', page.request)
+  await page.goto('/learn/' + f.run)
+  await page.locator('html').evaluate((el) => (el.style.fontSize = '20px'))
+  const forms = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'ส่งรีวิว', exact: true }) })
+  await expect(forms).toHaveCount(2)
+  const second = forms.nth(1),
+    fields = second.getByRole('textbox')
+  await forms.first().getByLabel('คำชมข้อ 1').fill('ใบแรกยังกรอกไม่ครบ')
+  await fields.nth(0).fill('อธิบายชัดเจน')
+  await fields.nth(2).fill('สั้น')
+  await fields.nth(2).press('Enter')
+  await expect(fields.nth(1)).toBeFocused()
+  await expect(fields.nth(1)).toHaveAccessibleDescription(/กรุณากรอกคำชมข้อ 2/)
+  await fields.nth(1).fill('มีเหตุผล')
+  await fields.nth(1).press('Enter')
+  await expect(fields.nth(2)).toBeFocused()
+  await expect(fields.nth(2)).toHaveAccessibleDescription(/20 ตัวอักษร/)
+  await expect(forms.first().getByRole('alert')).toHaveCount(0)
+  await expect(forms.first().getByLabel('คำชมข้อ 1')).toHaveValue('ใบแรกยังกรอกไม่ครบ')
+  for (const width of [360, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  const issues = (await new AxeBuilder({ page }).analyze()).violations
+  expect(issues.map((v) => [v.id, v.nodes[0].target])).toEqual([])
+  const advice = 'ลองเพิ่มตัวอย่างการคำนวณปริมาณต่อคนให้ชัดเจนขึ้น'
+  await fields.nth(2).fill(advice)
+  await fields.nth(2).press('Enter')
+  await expect(forms).toHaveCount(1)
+  await expect(forms.first().getByLabel('คำชมข้อ 1')).toHaveValue('ใบแรกยังกรอกไม่ครบ')
+  await forms.first().getByLabel('คำชมข้อ 2').fill('ชัดเจน')
+  await forms
+    .first()
+    .getByLabel(/ข้อเสนอแนะ/)
+    .fill(advice)
+  await forms.first().getByRole('button').press('Enter')
+  const reflect = page.locator('form').filter({ has: page.getByRole('button', { name: 'บันทึกสะท้อนคิด' }) })
+  const items = reflect.getByRole('textbox')
+  for (const i of [0, 1, 2, 4]) await items.nth(i).fill('คำตอบ ' + i)
+  await items.last().press('Enter')
+  await expect(items.nth(3)).toBeFocused()
+  await expect(items.first()).toHaveValue('คำตอบ 0')
+  await items.nth(3).fill('จะฝึกเพิ่ม')
+  await items.nth(3).press('Enter')
+  await expect(page.getByText('ขั้นปัจจุบัน · O')).toBeVisible()
+})

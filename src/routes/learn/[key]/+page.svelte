@@ -70,6 +70,7 @@
       await refresh()
       return res
     } catch (e) {
+      if ((e as { field?: string }).field && action !== 'approve') throw e
       error = message(e)
       return false
     }

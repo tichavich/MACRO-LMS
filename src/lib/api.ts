@@ -15,7 +15,10 @@ export async function api(op: string, data: object = {}, key: string = crypto.ra
   const result = await response.json()
   if (!response.ok) {
     if (response.status === 401 && op !== 'login') location.replace('/login')
-    throw Object.assign(Error(result.message ?? 'ดำเนินการไม่ได้'), { status: response.status })
+    throw Object.assign(Error(result.message ?? 'ดำเนินการไม่ได้'), {
+      status: response.status,
+      field: result.field,
+    })
   }
   return result
 }

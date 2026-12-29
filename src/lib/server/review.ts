@@ -1,3 +1,4 @@
+import { error } from '@sveltejs/kit'
 import { randomInt, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { progress, owner, type ReviewView, prompts } from '../lesson'
@@ -5,16 +6,17 @@ import type { Context, Data } from './lesson'
 import { change } from './db'
 import { requireThat, audit } from './access'
 import { history } from './artifact'
-function field(value: unknown, label: string, min = 1) {
+function invalid(field: string, message: string): never {
+  const body = { field, message }
+  error(422, body)
+}
+function field(value: unknown, label: string, min = 1, name = 'text') {
   const result = z.string().trim().max(3000).safeParse(value)
-  requireThat(
-    result.success && [...new Intl.Segmenter('th').segment(result.data)].length >= min,
-    422,
-    label + ' อย่างน้อย ' + min + ' ตัวอักษร',
-  )
+  if (!result.success || [...new Intl.Segmenter('th').segment(result.data)].length < min)
+    invalid(name, label + ' ต้องมีอย่างน้อย ' + min + ' ตัวอักษร และไม่เกิน 3,000 ตัวอักษร')
   return result.data
 }
-function anonymous(text: string, members: Context['members']) {
+function anonymous(text: string, members: Context['members'], name = 'text') {
   const normalize = (t: string) =>
     t
       .normalize('NFKC')
@@ -22,16 +24,15 @@ function anonymous(text: string, members: Context['members']) {
       .replace(/[๐-๙]/g, (n) => String(n.charCodeAt(0) - 0xe50))
       .replace(/[\s\p{Cf}]/gu, '')
   const value = normalize(text)
-  requireThat(
+  if (!(
     !members.some((m) =>
       [m.display_name, m.student_code].some((name) => name && value.includes(normalize(name))),
     ) &&
-      !/@|https?:|www\.|[a-z0-9-]+\.(com|org|net|th|io)\b|\.(pdf|jpe?g|png|docx?|xlsx?|pptx?|gif|zip|webp)|(?:\d[()-]*){9}|(?:ชื่อเล่น|ไลน์ไอดี|เบอร์โทร)/iu.test(
-        value,
-      ),
-    422,
-    'ตรวจชื่อ รหัส ข้อมูลติดต่อ ลิงก์ และชื่อไฟล์อีกครั้ง',
-  )
+    !/@|https?:|www\.|[a-z0-9-]+\.(com|org|net|th|io)\b|\.(pdf|jpe?g|png|docx?|xlsx?|pptx?|gif|zip|webp)|(?:\d[()-]*){9}|(?:ชื่อเล่น|ไลน์ไอดี|เบอร์โทร)/iu.test(
+      value,
+    )
+  ))
+    invalid(name, 'ตรวจชื่อ รหัส ข้อมูลติดต่อ ลิงก์ และชื่อไฟล์อีกครั้ง')
 }
 export function reviews(ctx: Context, id: string): ReviewView {
   const { s, teacher } = ctx,
@@ -117,7 +118,7 @@ export async function review(ctx: Context, id: string, action: string, d: Data) 
           revision,
           status: 'RETURNED',
           text: current.text,
-          note: field(d.note, 'คำแนะนำส่วนตัว'),
+          note: field(d.note, 'คำแนะนำส่วนตัว', 1, 'note'),
         }
         delete copies[version]
       } else {
@@ -144,11 +145,11 @@ export async function review(ctx: Context, id: string, action: string, d: Data) 
   if (action === 'feedback') {
     const r = mine.find((r) => r.key === d.key)
     requireThat(r && !r.feedback && r.version !== p.submitted)
-    const first = field(d.first, 'คำชมข้อ 1'),
-      second = field(d.second, 'คำชมข้อ 2')
-    requireThat(first !== second, 422, 'กรุณาเขียนคำชมข้อ 2 ที่แตกต่างกัน')
-    const advice = field(d.advice, 'ข้อเสนอแนะ', 20)
-    for (const text of [first, second, advice]) anonymous(text, members)
+    const first = field(d.first, 'คำชมข้อ 1', 1, 'first'),
+      second = field(d.second, 'คำชมข้อ 2', 1, 'second')
+    if (first === second) invalid('second', 'กรุณาเขียนคำชมข้อ 2 ที่แตกต่างกัน')
+    const advice = field(d.advice, 'ข้อเสนอแนะ', 20, 'advice')
+    for (const [name, text] of Object.entries({ first, second, advice })) anonymous(text, members, name)
     r.feedback = {
       first,
       second,
@@ -162,8 +163,8 @@ export async function review(ctx: Context, id: string, action: string, d: Data) 
     409,
     'ยังขาดรีวิวหรือการรับรองงานทดแทน',
   )
-  const answers = prompts.map((label, i) => field(d['a' + i], label))
-  const reason = field(d.reason, 'เหตุผลที่ปรับหรือคงงาน')
+  const answers = prompts.map((label, i) => field(d['a' + i], label, 1, 'a' + i))
+  const reason = field(d.reason, 'เหตุผลที่ปรับหรือคงงาน', 1, 'reason')
   let version = p.submitted
   if (d.revision) {
     const original = (await history(ctx, id)).find((w) => w.id === version)!

@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { tick } from 'svelte'
+  import { message } from './api'
+  let input = $state<HTMLTextAreaElement>(),
+    issue = $state('')
+  const uid = $props.id()
   import Task from './Task.svelte'
   import type { ReviewView } from './lesson'
   let {
@@ -26,6 +31,10 @@
         text: teacher ? copy?.text : text,
         checked,
       })
+    } catch (e) {
+      issue = message(e)
+      await tick()
+      input?.focus()
     } finally {
       busy = false
     }
@@ -53,10 +62,17 @@
       {#if !teacher}
         <label>
           ข้อความที่จะให้เพื่อนเห็น<textarea
+            bind:this={input}
+            aria-invalid={issue ? true : undefined}
+            aria-describedby={issue ? uid : undefined}
             bind:value={text}
             maxlength="3000"
-            oninput={() => (checked = false)}></textarea>
+            oninput={() => {
+              checked = false
+              issue = ''
+            }}></textarea>
         </label>
+        {#if issue}<p id={uid} role="alert">{issue}</p>{/if}
         {#if text}<p class="whitespace-pre-wrap break-words">ตัวอย่างสำหรับเพื่อน · {text}</p>{/if}
         {#if review.approved}<p>การส่งใหม่จะยกเลิกการอนุมัติเดิม</p>{/if}
       {/if}

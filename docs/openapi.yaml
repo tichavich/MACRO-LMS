@@ -91,7 +91,7 @@ paths:
         '412':
           description: Reload and compare versions
         '422':
-          description: Invalid fields
+          description: Invalid input. Review errors may include field and a Thai message for the submitting form.
         '429':
           description: Login attempt limit
   /files/{run}/{id}:
