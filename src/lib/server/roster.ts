@@ -26,11 +26,15 @@ export async function roster(c: DB, a: Actor, op: string, data: Record<string, u
       'SELECT r.* FROM course_class r LEFT JOIN class_member m ON r.id=m.class_id AND m.member_id=? WHERE r.school_id=? AND (? OR m.active) ORDER BY r.id',
       [a.id, school, office],
     )
-    const children = await rows(
-      c,
-      'SELECT s.id,s.display_name FROM guardian_link g JOIN school_member s ON s.id=g.student_id WHERE guardian_id=? AND g.active AND s.active',
-      [a.id],
-    )
+    const children =
+      a.role === 'GUARDIAN'
+        ? await rows(
+            c,
+            `SELECT s.id,s.display_name FROM guardian_link g JOIN school_member s ON s.id=g.student_id AND s.school_id=g.school_id
+       WHERE g.school_id=? AND g.guardian_id=? AND g.active AND s.active AND s.role='STUDENT' ORDER BY g.id`,
+            [school, a.id],
+          )
+        : []
     const alerts =
       a.role === 'TEACHER'
         ? await rows(

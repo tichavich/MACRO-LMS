@@ -6,7 +6,9 @@ import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ cookies, setHeaders }) => {
   setHeaders({ 'cache-control': 'private,no-store' })
   try {
-    return { user: await tx(env, (c) => actor(c, cookies.get('macro'))) }
+    const user = await tx(env, (c) => actor(c, cookies.get('macro')))
+    if (user.role === 'GUARDIAN') redirect(303, '/guardian')
+    return { user }
   } catch (e) {
     if (isHttpError(e, 401)) redirect(303, '/login')
     throw e

@@ -43,7 +43,10 @@
           MACRO <span class="text-primary">LMS</span>
         </span>
       </a>
-      <a href="/portal" class="flex min-h-11 items-center gap-2 font-semibold text-primary">
+      <a
+        href={user.role === 'GUARDIAN' ? '/guardian' : '/portal'}
+        class="flex min-h-11 items-center gap-2 font-semibold text-primary"
+      >
         <School size={18} class="hidden sm:block" />{user.role === 'GUARDIAN' ? 'ครอบครัว' : 'ห้องของฉัน'}
       </a>
       <div class="order-last w-full min-w-0 text-sm md:order-none md:ml-auto md:w-auto md:text-right">
