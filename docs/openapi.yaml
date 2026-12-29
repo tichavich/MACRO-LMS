@@ -17,14 +17,14 @@ paths:
           description: Database unavailable or migration required
   /api/v1/{op}:
     post:
-      description: Same-origin JSON. Session required except login and activate. Supply Idempotency-Key for lesson writes and export.
+      description: Same-origin JSON. Session required except login and activate. Supply Idempotency-Key for lesson writes and export. Admin monitor lists up to 50 delayed or dead jobs. Supply retry with a dead unit run ID to requeue it in the same school. Admin retention actions are read, save (revision, access and imports in days, hold), preview and apply (digest, confirmed true).
       parameters:
         - in: path
           name: op
           required: true
           schema:
             type: string
-            enum: [monitor, families, calendar, session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
+            enum: [retention, monitor, families, calendar, session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
         - in: header
           name: X-Macro-Member
           description: Reject a stale browser tab if the current session has a different member.

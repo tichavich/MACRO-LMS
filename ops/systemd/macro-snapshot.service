@@ -1,0 +1,16 @@
+[Unit]
+Description=MACRO LMS snapshot
+After=network-online.target
+
+[Service]
+User=macrobackup
+WorkingDirectory=/opt/macro/current
+EnvironmentFile=/etc/macro/backup.env
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/macro-backups
+Type=oneshot
+ExecStart=/usr/bin/env bash ops/snapshot.sh

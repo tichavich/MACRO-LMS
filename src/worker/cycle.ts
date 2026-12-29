@@ -1,9 +1,16 @@
 import { rows, change, type DB } from '../lib/server/db.ts'
+import { processJob } from './queue.ts'
 import { checkRun } from './alerts.ts'
 
 // A failed class must not block the remaining classes or other schools.
 export async function schoolCycle(c: DB, school: string, check = checkRun) {
   const start = performance.now()
+  await change(
+    c,
+    `INSERT INTO worker_job(school_id,run_id)
+  SELECT school_id,id FROM unit_run WHERE school_id=? ON DUPLICATE KEY UPDATE run_id=VALUES(run_id)`,
+    [school],
+  )
   const runs = await rows(c, 'SELECT id FROM unit_run WHERE school_id=? ORDER BY id', [school])
   await change(
     c,
@@ -15,9 +22,7 @@ finished_at=NULL,total=VALUES(total),pending=VALUES(pending),failures=0,duration
   let failed = 0,
     code: string | null = null
   for (const { id } of runs) {
-    try {
-      await check(c, id, new Date())
-    } catch {
+    if (!(await processJob(c, school, id, check))) {
       failed++
       code = 'ALERTS'
     }

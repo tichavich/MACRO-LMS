@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Retention from './Retention.svelte'
   import { onMount } from 'svelte'
   import * as Card from '$lib/components/ui/card'
   import * as Alert from '$lib/components/ui/alert'
@@ -14,6 +15,13 @@
     OK: 'ทำงานปกติ',
   }
   type Stats = {
+    jobs: {
+      run_id: string
+      status: 'RETRY' | 'DEAD'
+      attempts: number
+      failure: string
+      next_at: string
+    }[]
     status: keyof typeof states
     success: string | null
     started: string | null
@@ -29,11 +37,11 @@
     busy = $state(false),
     failed = $state(false)
   const problem = $derived(failed || (stats && ['FAILED', 'STALE', 'UNKNOWN'].includes(stats.status)))
-  async function load() {
+  async function load(retry?: string) {
     if (busy) return
     busy = true
     try {
-      stats = await api('monitor')
+      stats = await api('monitor', retry ? { retry } : {})
       failed = false
     } catch {
       failed = true
@@ -47,10 +55,11 @@
     const timer = setInterval(() => {
       if (!document.hidden) void load()
     }, 30000)
-    window.addEventListener('focus', load)
+    const refresh = () => void load()
+    window.addEventListener('focus', refresh)
     return () => {
       clearInterval(timer)
-      window.removeEventListener('focus', load)
+      window.removeEventListener('focus', refresh)
     }
   })
 </script>
@@ -67,9 +76,31 @@
 {#if !compact}
   <div class="flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-muted-foreground">ตรวจทุก 30 วินาทีเมื่อเปิดหน้านี้ · เวลา UTC</p>
-    <Button disabled={busy} variant="outline" onclick={load}>ตรวจอีกครั้ง</Button>
+    <Button disabled={busy} variant="outline" onclick={() => load()}>ตรวจอีกครั้ง</Button>
   </div>
   {#if stats}
+    {#if stats.jobs.length}
+      <Card.Root>
+        <Card.Header><Card.Title>คิวงานแจ้งเตือนที่ต้องติดตาม (สูงสุด 50 งาน)</Card.Title></Card.Header>
+        <Card.Content>
+          {#each stats.jobs as job}
+            <div class="flex flex-wrap items-center justify-between gap-2 py-2">
+              <p>
+                หน่วย #{job.run_id} · {job.failure === 'TIMEOUT' ? 'หมดเวลาทำงาน' : 'ตรวจแจ้งเตือนไม่สำเร็จ'} ·
+                ครั้งที่ {job.attempts}
+              </p>
+              {#if job.status === 'DEAD'}
+                <Button disabled={busy} variant="outline" onclick={() => load(job.run_id)}>
+                  ลองใหม่หน่วย #{job.run_id}
+                </Button>
+              {:else}
+                <p>ลองใหม่อัตโนมัติ {job.next_at} UTC</p>
+              {/if}
+            </div>
+          {/each}
+        </Card.Content>
+      </Card.Root>
+    {/if}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {#each [['เว็บและฐานข้อมูล', 'เชื่อมต่อแล้ว'], ['หน่วยที่รอดำเนินการ', stats.total === null ? '—' : stats.pending + ' / ' + stats.total], ['แจ้งเตือนครูที่ยังเปิด', stats.alerts], ['งานผิดพลาดรอบนี้', stats.failures ?? '—']] as [label, value]}
         <Card.Root>
@@ -97,4 +128,5 @@
       </Card.Content>
     </Card.Root>
   {/if}
+  <Retention />
 {/if}
