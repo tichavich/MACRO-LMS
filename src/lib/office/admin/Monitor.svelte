@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Retention from './Retention.svelte'
   import { onMount } from 'svelte'
   import * as Card from '$lib/components/ui/card'
   import * as Alert from '$lib/components/ui/alert'
@@ -127,4 +128,5 @@
       </Card.Content>
     </Card.Root>
   {/if}
+  <Retention />
 {/if}

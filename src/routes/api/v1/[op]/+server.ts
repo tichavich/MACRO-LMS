@@ -1,3 +1,4 @@
+import { retention } from '$lib/server/retention'
 import { monitor } from '$lib/server/monitor'
 import { families, calendar } from '$lib/server/care'
 import { choices, consent, accept } from '$lib/server/identity'
@@ -125,6 +126,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
         if (op === 'consent') return consent(c, a, d)
         if (op === 'accept') return accept(c, a, d)
         if (op === 'families') return families(c, a, d)
+        if (op === 'retention') return retention(c, a, d)
         if (op === 'monitor') return monitor(c, a, d.retry === undefined ? undefined : id.parse(d.retry))
         if (op === 'calendar') return calendar(c, a, d)
         if (op === 'teaching') return teaching(c, a, d)
