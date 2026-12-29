@@ -3,6 +3,7 @@
   import '@fontsource/ibm-plex-sans-thai/600.css'
   import '@fontsource/ibm-plex-sans-thai/700.css'
   import './app.css'
+  import Shell from '$lib/learning/Shell.svelte'
   import Workspace from '$lib/office/Workspace.svelte'
   import { isStaff, type Viewer } from '$lib/office/navigation'
   let viewer = $derived((page.data as { user?: Viewer }).user)
@@ -68,6 +69,8 @@
 />
 {#if viewer && isStaff(viewer.role)}
   <Workspace user={viewer}>{@render children()}</Workspace>
+{:else if viewer?.role === 'STUDENT' && path === '/portal'}
+  {#key viewer.id}<Shell user={viewer}>{@render children()}</Shell>{/key}
 {:else}
   <header class="mast">
     <div class="wrap mast-inner">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StudentHome from '$lib/learning/StudentHome.svelte'
   import Identity from '$lib/office/Identity.svelte'
   import Dashboard from '$lib/office/Dashboard.svelte'
   import { isStaff } from '$lib/office/navigation'
@@ -13,7 +14,7 @@
     runs = $state<Unit[]>([]),
     info = $state('')
   onMount(() => {
-    if (isStaff(user.role)) return
+    if (user.role !== 'GUARDIAN') return
     void (async () => {
       try {
         const home = await api('home')
@@ -29,6 +30,8 @@
 
 {#if isStaff(user.role)}
   {#key user.id}<Dashboard {user} />{/key}
+{:else if user.role === 'STUDENT'}
+  <StudentHome />
 {:else}
   <div class="stack">
     <div class="row justify-between">

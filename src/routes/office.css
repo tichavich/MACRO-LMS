@@ -32,7 +32,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 }
-body:has(.staff) {
+body:has(.staff, .learner) {
   --background: #f4f7f9;
   --foreground: #192f40;
   --card: white;
@@ -67,7 +67,7 @@ body:has(.staff) {
   background: var(--background);
   color: var(--foreground);
 }
-.dark body:has(.staff) {
+.dark body:has(.staff, .learner) {
   color-scheme: dark;
   --background: #0d1822;
   --foreground: #e5eff6;
@@ -85,7 +85,7 @@ body:has(.staff) {
   --sidebar: #0d252d;
 }
 @layer base {
-  body:has(.staff) * {
+  body:has(.staff, .learner) * {
     border-color: var(--border);
   }
   [data-slot]:is(button, a):not(:disabled),
@@ -143,7 +143,7 @@ body:has(.staff) {
   background: var(--secondary);
   color: var(--secondary-foreground);
 }
-body:has(.staff) [role='alert'] {
+body:has(.staff, .learner) [role='alert'] {
   color: var(--destructive);
 }
 [data-slot='sidebar-separator'] {
