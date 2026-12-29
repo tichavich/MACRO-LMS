@@ -75,7 +75,7 @@
     submit="บันทึกความสัมพันธ์"
     save={(v) => save('link', { ...v, verified: !!v.verified })}
   >
-    <label class="flex items-center gap-2">
+    <label data-slot="field-label" class="flex items-center gap-2 font-semibold">
       <input type="checkbox" name="verified" required class="size-5" />ตรวจตัวตนและความสัมพันธ์แล้ว
     </label>
   </Form>

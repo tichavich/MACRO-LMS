@@ -64,7 +64,8 @@
       })}
   >
     {#each [['lead', 'ครูหลัก'], ['confirm', 'รับรองคะแนน'], ['export', 'ส่งออกคะแนน']] as [key, text]}<label
-        class="flex items-center gap-2"
+        data-slot="field-label"
+        class="flex items-center gap-2 font-semibold"
       >
         <input class="size-5" type="checkbox" name={key} />{text}
       </label>{/each}

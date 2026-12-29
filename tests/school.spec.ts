@@ -1,21 +1,8 @@
 import { pool } from '../src/lib/server/db'
 import { test, expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { school } from './new-school'
 import { send, fixture } from './support'
-function school() {
-  const code = 'S' + randomUUID().slice(0, 8),
-    login = code + '-admin',
-    password = randomUUID()
-  const setup = () =>
-    execFileSync(process.execPath, ['db/setup.ts', code, 'โรงเรียนสาธิต', login, 'ผู้ดูแลคนแรก'], {
-      input: password,
-      env: { ...process.env, DB_NAME: process.env.TEST_DB_NAME },
-      stdio: 'pipe',
-    })
-  setup()
-  return { code, login, password, setup }
-}
 test('P10.1 bootstrap once and create classroom from empty school through UI', async ({ page }) => {
   const { code, login, password, setup } = school()
   expect(setup).toThrow()
