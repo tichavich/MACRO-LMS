@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: MACRO LMS pilot
+  version: 0.1.0
+paths:
+  /health/live:
+    get:
+      responses:
+        '200':
+          description: HTTP process running
+  /health/ready:
+    get:
+      responses:
+        '200':
+          description: Schema and connection ready
+        '503':
+          description: Database unavailable or migration required
+  /api/v1/{op}:
+    post:
+      description: Same-origin JSON. Session required except login and activate. Supply Idempotency-Key for lesson writes and export.
+      parameters:
+        - in: path
+          name: op
+          required: true
+          schema:
+            type: string
+            enum: [catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
+        - in: header
+          name: Idempotency-Key
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9_-]{8,80}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+            examples:
+              view:
+                value: {run: '1', action: view}
+              grade:
+                value: {run: '1', action: grade, student: '7', stages: [80,84,90,85], rubric: [90,90,90], impact: 95, previous: 0, peer: false}
+              previewExport:
+                value: {run: '1', mapping: {places: 2, fields: [{code: OUTCOME-03, max: 20}]}}
+      responses:
+        '200':
+          description: Operation completed
+        '401':
+          description: Invalid or expired session
+        '403':
+          description: Access denied
+        '409':
+          description: Action conflicts with current state
+        '412':
+          description: Reload and compare versions
+        '422':
+          description: Invalid fields
+        '429':
+          description: Login attempt limit
+  /files/{run}/{id}:
+    parameters:
+      - {in: path, name: run, required: true, schema: {type: string}}
+      - {in: path, name: id, required: true, schema: {type: string}}
+    get:
+      responses:
+        '200':
+          description: Authorized private download
+        '403':
+          description: Access denied
+    post:
+      description: Use new as id. Limit 400 KiB.
+      parameters:
+        - {in: header, name: X-Member, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          image/png: {schema: {type: string, format: binary}}
+          image/jpeg: {schema: {type: string, format: binary}}
+          application/pdf: {schema: {type: string, format: binary}}
+      responses:
+        '200':
+          description: Uploaded pending association
+        '413':
+          description: Too large
+        '415':
+          description: Unsupported or invalid content

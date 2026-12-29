@@ -1,0 +1,71 @@
+import { test, expect } from '@playwright/test'
+import { learning, origin, work } from './support'
+import sharp from 'sharp'
+test('T04 T09 T12 T15 T24 T25 group history, private upload and L', async ({ page }) => {
+  const {
+    complete,
+    run,
+    ids: [member, b],
+    players: [p, peer],
+    clients: [client],
+    login,
+    teacher,
+  } = await learning(true, false, 2)
+  await complete()
+  const upload = (data: Buffer) =>
+    client.post(origin + '/files/' + run + '/new', {
+      headers: { origin, 'x-member': member, 'content-type': 'image/png' },
+      data,
+    })
+  expect((await upload(Buffer.from('test'))).status()).toBe(415)
+  expect((await upload(Buffer.alloc(420000))).status()).toBe(413)
+  const image = await sharp({ create: { width: 4, height: 4, channels: 3, background: '#123456' } })
+    .png()
+    .toBuffer()
+  const file_id = (await (await upload(image)).json()).id
+  const path = origin + '/files/' + run + '/' + file_id
+  expect((await client.get(path)).status()).toBe(403)
+  let base = null
+  for (let i = 0; i < 12; i++)
+    base = (await p('draft', { ...work, base, member, file_id, body: work.body + i })).version
+  expect((await teacher.get(path)).status()).toBe(200)
+  for (const role of ['another', '0003', 'parent'])
+    expect((await (await login(role)).get(path)).status()).toBe(403)
+  await peer('draft', { ...work, member: b }, 412)
+  await peer('draft', { ...work, member, base }, 403)
+  const versions = (await peer('view')).works
+  expect(versions).toHaveLength(12)
+  base = (await peer('restore', { base, member: b, from: versions[11].id })).version
+  await login('0001', page.request)
+  await page.goto('/learn/' + run)
+  await expect(page.getByLabel('ผลงาน', { exact: true })).toHaveValue(work.body + '0')
+  await page.getByLabel(/เก็บร่างออฟไลน์/).check()
+  await page.context().setOffline(true)
+  await page.getByLabel('ผลงาน', { exact: true }).fill('ร่างทดลองออฟไลน์')
+  await expect(page.getByText('เก็บร่างในเครื่องแล้ว')).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve) => {
+          const req = indexedDB.open('keyval-store')
+          req.onsuccess = () => resolve(req.result)
+        })
+        return new Promise<string>((resolve) => {
+          const req = db.transaction('keyval').objectStore('keyval').getAll()
+          req.onsuccess = () => resolve(req.result[0]?.body)
+        })
+      }),
+    )
+    .toBe('ร่างทดลองออฟไลน์')
+  await page.context().setOffline(false)
+  await expect.poll(async () => (await p('view')).works[0].body).toBe('ร่างทดลองออฟไลน์')
+  base = (await p('view')).works[0].id
+  const submit = { ...work, base, member }
+  const res = await p('submit', submit, 200, 'same-key')
+  expect(await p('submit', submit, 200, 'same-key')).toEqual(res)
+  await p('L', { member, text: 'เรียนรู้การแบ่ง' })
+  expect((await p('view')).phase).toBe('R')
+  expect((await peer('view')).phase).toBe('C')
+  await peer('L', { member: b, text: 'เรียนรู้การเทียบ' })
+  expect(await peer('view')).toMatchObject({ phase: 'R', p: { w: 'วิธีแบ่ง 1', submitted: res.version } })
+})

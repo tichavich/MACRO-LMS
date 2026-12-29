@@ -1,0 +1,39 @@
+import {
+  LayoutDashboard,
+  LibraryBig,
+  Users,
+  BookOpen,
+  UserCheck,
+  FileUp,
+  ShieldCheck,
+  ClipboardCheck,
+} from '@lucide/svelte'
+export type Viewer = { role: string; display_name: string; code: string }
+export const roles: Record<string, string> = {
+  TEACHER: 'ครูผู้สอน',
+  ADMIN: 'ผู้ดูแลระบบ',
+  REGISTRAR: 'งานทะเบียน',
+  STUDENT: 'นักเรียน',
+  GUARDIAN: 'ผู้ปกครอง',
+}
+export function isStaff(role: string) {
+  return ['TEACHER', 'ADMIN', 'REGISTRAR'].includes(role)
+}
+export function navigation(role: string) {
+  return [
+    { href: '/portal', label: 'แดชบอร์ด', icon: LayoutDashboard },
+    { href: '/portal?view=rooms', label: 'ห้องเรียนและรายชื่อ', icon: Users },
+    ...(role === 'TEACHER'
+      ? [
+          { href: '/portal?view=alerts', label: 'ติดตามผู้เรียน', icon: UserCheck },
+          { href: '/studio', label: 'สร้างหน่วยการเรียนรู้', icon: BookOpen },
+        ]
+      : [{ href: '/portal?view=import', label: 'นำเข้ารายชื่อ', icon: FileUp }]),
+    ...(role === 'ADMIN'
+      ? [{ href: '/portal?view=rights', label: 'สิทธิ์ในโรงเรียน', icon: ShieldCheck }]
+      : []),
+    role === 'REGISTRAR'
+      ? { href: '/portal?view=results', label: 'ตรวจยอดรายคน', icon: ClipboardCheck }
+      : { href: '/portal/catalog', label: 'จัดการหลักสูตรสาธารณะ', icon: LibraryBig },
+  ]
+}
