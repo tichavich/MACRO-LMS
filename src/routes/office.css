@@ -89,7 +89,7 @@ body:has(.staff, .learner) {
     border-color: var(--border);
   }
   [data-slot]:is(button, a):not(:disabled),
-  .staff summary {
+  :is(.staff, .learner) summary {
     cursor: pointer;
   }
 }
@@ -123,23 +123,23 @@ body:has(.staff, .learner) {
 :is(.staff, [data-mobile='true']) [data-slot='sidebar-menu-button'][data-active='true'] {
   font-weight: 600;
 }
-.staff .card {
+:is(.staff, .learner) .card {
   background: var(--card);
   border-color: var(--border);
   border-radius: 0.8rem;
   padding: 1.25rem;
 }
-.staff :is(input, textarea, select):not([data-slot]) {
+:is(.staff, .learner) :is(input, textarea, select):not([data-slot]) {
   background: var(--card);
   border-color: var(--input);
 }
-.staff button:not([data-slot]) {
+:is(.staff, .learner) button:not([data-slot]) {
   background: var(--primary);
   color: var(--primary-foreground);
   border-radius: 0.45rem;
 }
-.staff .soft,
-.staff button.soft:not([data-slot]) {
+:is(.staff, .learner) .soft,
+:is(.staff, .learner) button.soft:not([data-slot]) {
   background: var(--secondary);
   color: var(--secondary-foreground);
 }

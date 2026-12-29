@@ -69,7 +69,7 @@
 />
 {#if viewer && isStaff(viewer.role)}
   <Workspace user={viewer}>{@render children()}</Workspace>
-{:else if viewer?.role === 'STUDENT' && path === '/portal'}
+{:else if viewer?.role === 'STUDENT' && (path === '/portal' || path.startsWith('/learn/'))}
   {#key viewer.id}<Shell user={viewer}>{@render children()}</Shell>{/key}
 {:else}
   <header class="mast">

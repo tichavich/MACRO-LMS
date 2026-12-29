@@ -100,8 +100,10 @@ test('P11.1 preview, return, exact approval and freeze after anonymous distribut
   await p('submitCopy', { ...d, revision: 4, text })
   await f.teach('assign')
   expect((await other('view')).review.tasks).toEqual([])
+  // Close the live student view before replacing its session cookie.
+  await page.goto('about:blank')
   await f.login('teacher', page.request)
-  await page.reload()
+  await page.goto('/learn/' + f.run)
   await page.getByLabel('ตรวจแล้วว่าไม่มีข้อมูลระบุตัวตน').check()
   if (process.env.P11_SHOTS)
     await page.screenshot({ path: process.env.P11_SHOTS + '/teacher-approval.png', fullPage: true })

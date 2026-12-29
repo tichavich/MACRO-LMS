@@ -14,7 +14,10 @@ export async function checkScreen(page: Page, name: string) {
       violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => [n.target, n.failureSummary])]),
     ).toEqual([])
   }
-  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+    return document.fonts.ready
+  })
   for (const width of [360, 768, 1024, 1440]) {
     await fit(width)
     if (process.env.P13_SHOTS)

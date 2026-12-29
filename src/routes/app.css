@@ -123,3 +123,26 @@ textarea:where(:not([data-slot])) {
   min-height: 44px;
   height: auto;
 }
+.learner summary {
+  min-height: 44px;
+  padding-block: 0.6rem;
+}
+.learner :where(button, summary, input, textarea, select, h2, h3) {
+  scroll-margin-block: 1rem;
+}
+.learner :is(input, textarea, select):not([type='checkbox']) {
+  margin-top: 0.35rem;
+}
+.learner :is(input, textarea, select):focus-visible {
+  outline: 3px solid var(--ring);
+}
+.learner details.card:not([open]) {
+  padding-block: 0.55rem;
+}
+.learner .card form {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.learner button:not([data-slot]) {
+  max-width: 100%;
+}
