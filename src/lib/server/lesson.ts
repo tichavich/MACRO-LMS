@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { outcome } from './outcome'
 import { review, reviews } from './review'
 import { artifact, history } from './artifact'
@@ -41,6 +42,19 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
   requireThat((teacher && !id) || members.some((m) => m.id === id))
   const p: Student = s.people[id] ?? { quests: {}, hints: {} }
   const state = progress(p, s, design)
+  if (action === 'draftKey') {
+    requireThat(!teacher && a.id === d.member && state.phase === 'C' && !p.submitted)
+    await change(
+      c,
+      'UPDATE run_enrollment SET draft_key=? WHERE run_id=? AND member_id=? AND draft_key IS NULL',
+      [randomBytes(32), run, a.id],
+    )
+    const [row] = await rows(c, 'SELECT draft_key FROM run_enrollment WHERE run_id=? AND member_id=?', [
+      run,
+      a.id,
+    ])
+    return { key: row.draft_key.toString('base64') }
+  }
   if (action === 'view') {
     const roster = teacher
       ? members.map((m) => ({ ...m, phase: progress(s.people[m.id], s, design).phase }))

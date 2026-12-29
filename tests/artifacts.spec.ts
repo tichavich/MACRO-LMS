@@ -52,11 +52,22 @@ test('T04 T09 T12 T15 T24 T25 group history, private upload and L', async ({ pag
         })
         return new Promise<string>((resolve) => {
           const req = db.transaction('keyval').objectStore('keyval').getAll()
-          req.onsuccess = () => resolve(req.result[0]?.body)
+          req.onsuccess = () => {
+            const record = req.result[0]
+            resolve(
+              record?.cipher instanceof ArrayBuffer &&
+                record.iv.length === 12 &&
+                record.expires > Date.now() &&
+                !('body' in record) &&
+                !('key' in record)
+                ? 'encrypted'
+                : 'missing',
+            )
+          }
         })
       }),
     )
-    .toBe('ร่างทดลองออฟไลน์')
+    .toBe('encrypted')
   await page.context().setOffline(false)
   await expect.poll(async () => (await p('view')).works[0].body).toBe('ร่างทดลองออฟไลน์')
   base = (await p('view')).works[0].id
@@ -68,4 +79,88 @@ test('T04 T09 T12 T15 T24 T25 group history, private upload and L', async ({ pag
   expect((await peer('view')).phase).toBe('C')
   await peer('L', { member: b, text: 'เรียนรู้การเทียบ' })
   expect(await peer('view')).toMatchObject({ phase: 'R', p: { w: 'วิธีแบ่ง 1', submitted: res.version } })
+})
+
+import { PDFDocument } from 'pdf-lib'
+test('P12.3 static files only, no author metadata, authorized draft keys and local removal', async ({
+  page,
+}) => {
+  const f = await learning(false, false, 2)
+  await f.complete()
+  const member = f.ids[0]
+  await f.players[1]('draftKey', { member }, 403)
+  await f.teach('draftKey', { member }, 403)
+  const upload = (data: Buffer, ext = 'pdf') =>
+    f.clients[0].post(origin + '/files/' + f.run + '/new', {
+      headers: {
+        origin,
+        'content-type': 'application/pdf',
+        'x-member': member,
+        'x-file-extension': ext,
+      },
+      data,
+    })
+  const pdf = await PDFDocument.create()
+  pdf.addPage()
+  pdf.setAuthor('Mock author')
+  const plain = Buffer.from(await pdf.save())
+  expect((await upload(plain, 'png')).status()).toBe(415)
+  const res = await upload(plain)
+  expect(res.status()).toBe(200)
+  const file_id = (await res.json()).id
+  pdf.addJavaScript('test', 'void 0')
+  expect((await upload(Buffer.from(await pdf.save()))).status()).toBe(415)
+  await f.players[0]('draft', { ...work, member, file_id })
+  const download = await f.teacher.get(origin + '/files/' + f.run + '/' + file_id)
+  expect(download.headers()['content-disposition']).toContain('attachment')
+  expect((await PDFDocument.load(await download.body())).getAuthor()).toBeUndefined()
+  await f.login('0001', page.request)
+  await page.goto('/learn/' + f.run)
+  const toggle = page.getByLabel(/เก็บร่างออฟไลน์/)
+  await toggle.check()
+  await page.context().setOffline(true)
+  await page.getByLabel('ผลงาน', { exact: true }).fill('ทดสอบล้างร่าง')
+  await expect(page.getByText('เก็บร่างในเครื่องแล้ว')).toBeVisible()
+  await toggle.uncheck()
+  await expect(page.getByText('ลบร่างในเครื่องแล้ว')).toBeVisible()
+  expect(
+    await page.evaluate(
+      () =>
+        new Promise<number>((resolve, reject) => {
+          const req = indexedDB.open('keyval-store')
+          req.onerror = () => reject(req.error)
+          req.onsuccess = () => {
+            const count = req.result.transaction('keyval').objectStore('keyval').count()
+            count.onsuccess = () => resolve(count.result)
+          }
+        }),
+    ),
+  ).toBe(0)
+  await page.goto('about:blank')
+  await page.context().setOffline(false)
+  await page.goto('/learn/' + f.run)
+  await expect(toggle).toBeEnabled()
+  await expect(page.getByLabel('ผลงาน', { exact: true })).toHaveValue(work.body)
+})
+
+test('P12.3 an expired device draft is discarded on next open', async ({ page }) => {
+  const f = await learning()
+  await f.complete()
+  await f.login('0001', page.request)
+  const now = Date.now()
+  await page.clock.setFixedTime(new Date(now))
+  await page.goto('/learn/' + f.run)
+  const local = page.getByLabel(/เก็บร่างออฟไลน์/)
+  await local.check()
+  await page.context().setOffline(true)
+  const body = page.getByLabel('ผลงาน', { exact: true })
+  await body.fill('หมดอายุ')
+  await expect(page.getByText('เก็บร่างในเครื่องแล้ว')).toBeVisible()
+  await page.goto('about:blank')
+  await page.clock.setFixedTime(new Date(now + 86401000))
+  await page.context().setOffline(false)
+  await page.goto('/learn/' + f.run)
+  await expect(local).toBeEnabled()
+  await expect(local).not.toBeChecked()
+  await expect(body).toHaveValue('')
 })

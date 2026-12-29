@@ -34,7 +34,7 @@ try{
  await withDB(p,async c=>{
  const before=await rows(c,'SELECT * FROM class_member ORDER BY id')
  assert.ok(before.length>0)
- assert.equal(await migrate(c),4)
+ assert.equal(await migrate(c),5)
  await ready(c)
  assert.equal(await migrate(c),0)
  assert.deepEqual(await rows(c,'SELECT * FROM class_member ORDER BY id'),before)

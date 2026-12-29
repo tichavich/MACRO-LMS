@@ -7,8 +7,7 @@ import { accessRun } from '$lib/server/lesson'
 import { history } from '$lib/server/artifact'
 import { progress } from '$lib/lesson'
 import type { RequestHandler } from './$types'
-import sharp from 'sharp'
-import { PDFDocument } from 'pdf-lib'
+import { cleanUpload, readUpload } from '$lib/server/upload'
 const headers = {
   'cache-control': 'private,no-store',
   'x-content-type-options': 'nosniff',
@@ -16,14 +15,7 @@ const headers = {
 }
 export const POST: RequestHandler = async ({ request, url, cookies, params }) => {
   requireThat(request.headers.get('origin') === url.origin && params.id === 'new')
-  const data = Buffer.from(await request.arrayBuffer())
-  requireThat(data.length <= 400 * 1024, 413, 'ไฟล์เกิน 400 KiB')
-  const mime = request.headers.get('content-type')
-  requireThat(
-    mime && ['application/pdf', 'image/jpeg', 'image/png'].includes(mime),
-    415,
-    'ใช้ไฟล์ PDF, JPG หรือ PNG',
-  )
+  const data = await readUpload(request)
   return tx(env, async (c) => {
     const a = await actor(c, cookies.get('macro'))
     const ctx = await accessRun(c, a, identifier.parse(params.run))
@@ -32,22 +24,7 @@ export const POST: RequestHandler = async ({ request, url, cookies, params }) =>
         !ctx.teacher &&
         progress(ctx.s.people[a.id], ctx.s, ctx.design).phase === 'C',
     )
-    let content: Buffer = data
-    try {
-      if (mime === 'application/pdf') {
-        if (
-          !data.subarray(0, 5).equals(Buffer.from('%PDF-')) ||
-          !(await PDFDocument.load(data)).getPageCount()
-        )
-          throw Error()
-      } else {
-        const input = sharp(data, { limitInputPixels: 8000000, failOn: 'warning' })
-        if ((await input.metadata()).format !== mime.slice(6)) throw Error()
-        content = await input.rotate().toBuffer()
-      }
-    } catch {
-      requireThat(false, 415, 'ตรวจรูปแบบไฟล์ไม่ผ่าน')
-    }
+    const { mime, content } = await cleanUpload(request, data)
     const file = await change(
       c,
       'INSERT INTO file_object(school_id,run_id,member_id,mime,content) VALUES (?,?,?,?,?)',

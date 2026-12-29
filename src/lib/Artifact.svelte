@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { get, set, del } from 'idb-keyval'
+  import { del } from 'idb-keyval'
+  import { draftKey, recoverDraft, storeDraft, type Draft } from './draft'
   import { message, api } from './api'
   import type { Student, Work } from './lesson'
   import Task from './Task.svelte'
@@ -22,14 +23,8 @@
     refresh: () => Promise<void>
   } = $props()
   const key = $derived(['draft', member, run, p.team ?? ''].join('/'))
-  type Draft = {
-    body: string
-    summary: string
-    sources: string
-    file_id: string | null
-    base: string | null
-    event: string
-  }
+  let secret = $state<CryptoKey>(),
+    writes = Promise.resolve()
   let draft = $state<Draft>(),
     local = $state(false),
     dirty = $state(false),
@@ -49,15 +44,25 @@
     }
     dirty = false
   }
-  async function remember() {
-    try {
-      if (local && dirty && draft) {
-        await set(key, $state.snapshot(draft))
-        info = 'เก็บร่างในเครื่องแล้ว'
-      } else await del(key)
-    } catch {
-      info = 'บันทึกในเครื่องไม่ได้ กรุณาเก็บสำเนา'
-    }
+  function remember() {
+    const name = key,
+      cryptoKey = secret,
+      copy = local && dirty && draft ? $state.snapshot(draft) : null
+    // Serialize encryption and deletion so slower previous edits cannot overwrite a new one.
+    writes = writes
+      .then(async () => {
+        if (copy && cryptoKey) {
+          await storeDraft(name, cryptoKey, copy)
+          info = 'เก็บร่างในเครื่องแล้ว'
+        } else {
+          await del(name)
+          info = 'ลบร่างในเครื่องแล้ว'
+        }
+      })
+      .catch(() => {
+        info = 'จัดการร่างในเครื่องไม่ได้ กรุณาตรวจพื้นที่จัดเก็บ'
+      })
+    return writes
   }
   function edit() {
     if (!draft) return
@@ -90,9 +95,18 @@
   async function upload(file: File | undefined) {
     if (!file || !draft) return
     try {
+      const ext = file.name.split('.').pop()?.toLowerCase()
+      if (
+        !ext ||
+        !file.name.includes('.') ||
+        !['application/pdf:pdf', 'image/png:png', 'image/jpeg:jpg', 'image/jpeg:jpeg'].includes(
+          file.type + ':' + ext,
+        )
+      )
+        throw Error('นามสกุลไฟล์ไม่ตรงกับชนิดไฟล์')
       const r = await fetch('/files/' + run + '/new', {
         method: 'POST',
-        headers: { 'x-member': member, 'content-type': file.type },
+        headers: { 'x-member': member, 'content-type': file.type, 'x-file-extension': ext },
         body: file,
       })
       if (!r.ok) throw Error('ตรวจไฟล์ไม่ผ่าน กรุณาเลือก PNG, JPG หรือ PDF ขนาดไม่เกิน 400 KiB')
@@ -106,8 +120,10 @@
   onMount(() => {
     if (teacher || p.submitted) return
     load()
-    void get<Draft>(key)
-      .then((old) => {
+    void draftKey(run, member)
+      .then(async (k) => {
+        const old = await recoverDraft(key, k)
+        secret = k
         if (old && !dirty) {
           local = true
           draft = old
@@ -115,8 +131,12 @@
           info = 'พบร่างในเครื่อง'
         }
       })
-      .catch(() => {})
-    const sync = () => void save()
+      .catch(() => {
+        info = 'เปิดร่างในเครื่องไม่ได้ กรุณาตรวจการเชื่อมต่อหรือเลือกใช้เครื่องส่วนตัว'
+      })
+    const sync = () => {
+      if (navigator.onLine) void save()
+    }
     const timer = setInterval(sync, 30000)
     window.addEventListener('online', sync)
     document.addEventListener('visibilitychange', sync)
@@ -134,6 +154,7 @@
     <label>
       <input
         type="checkbox"
+        disabled={!secret}
         checked={local}
         onchange={(e) => {
           local = e.currentTarget.checked
@@ -141,6 +162,9 @@
         }}
       /> เก็บร่างออฟไลน์บนเครื่องส่วนตัวเท่านั้น
     </label>
+    {#if local}
+      <p>ร่างเข้ารหัสในเครื่อง ใช้ได้ 24 ชั่วโมงหลังแก้ไขล่าสุด ปิดตัวเลือกเพื่อลบสำเนาในเครื่อง</p>
+    {/if}
     <label>ผลงาน<textarea bind:value={draft.body} oninput={edit}></textarea></label>
     <label>สรุปด้วยคำตนเอง<textarea bind:value={draft.summary} oninput={edit}></textarea></label>
     <label>แหล่งอ้างอิง<input bind:value={draft.sources} oninput={edit} /></label>
