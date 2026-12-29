@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Identity from '$lib/office/Identity.svelte'
   import Dashboard from '$lib/office/Dashboard.svelte'
   import { isStaff } from '$lib/office/navigation'
   import type { Unit, Room, Person } from '$lib/office/types'
@@ -43,6 +44,7 @@
       </button>
     </div>
     <p>{user.display_name} · {user.code} · {user.role}</p>
+    {#if user.role === 'GUARDIAN'}<Identity current={user.id} />{/if}
     {#each children as child}<section class="card">{child.display_name}</section>{/each}
     <div class="grid gap-4 md:grid-cols-2">
       {#each rooms as r}<section class="card stack">

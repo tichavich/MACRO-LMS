@@ -24,7 +24,12 @@ paths:
           required: true
           schema:
             type: string
-            enum: [catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
+            enum: [families, calendar, session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
+        - in: header
+          name: X-Macro-Member
+          description: Reject a stale browser tab if the current session has a different member.
+          schema:
+            type: string
         - in: header
           name: Idempotency-Key
           schema:
@@ -38,6 +43,30 @@ paths:
               type: object
               additionalProperties: true
             examples:
+              familiesLink:
+                value: {action: link, guardian: "8", student: "9", verified: true}
+              familiesUnlink:
+                value: {action: unlink, id: "5"}
+              calendarClose:
+                value: {action: close, day: "2030-01-01", reason: วันขึ้นปีใหม่}
+              calendarRemove:
+                value: {action: remove, id: "1"}
+              switch:
+                value: {member: "8"}
+              consent:
+                value: {code: SCH02, role: TEACHER}
+              teaching:
+                value: {action: assign, room: "5", teacher: "8", lead: true, confirm: true, export: false}
+              memberCreate:
+                value: {action: create, login: sch01-teacher, name: ครูตัวอย่าง, role: TEACHER}
+              memberStatus:
+                value: {action: status, id: "7", active: false}
+              schoolTerm:
+                value: {action: term, code: "2569-1", year: 2569, name: ภาคต้น}
+              schoolSubject:
+                value: {action: subject, code: SCI101, name: วิทยาศาสตร์}
+              schoolRoom:
+                value: {action: room, term: "2569-1", subject: SCI101, code: A}
               view:
                 value: {run: '1', action: view}
               grade:
@@ -46,7 +75,7 @@ paths:
                 value: {run: '1', mapping: {places: 2, fields: [{code: OUTCOME-03, max: 20}]}}
       responses:
         '200':
-          description: Operation completed
+          description: Operation completed. Multi-membership login returns choices until credentials include the selected member.
         '401':
           description: Invalid or expired session
         '403':

@@ -59,22 +59,34 @@ export async function withDB<T>(p: ReturnType<typeof pool>, fn: (c: DB) => Promi
   }
 }
 let shared: ReturnType<typeof pool> | undefined
-export async function tx<T>(env: Env, fn: (c: DB) => Promise<T>) {
+export async function tx<T>(env: Env, fn: (c: DB) => Promise<T>, retries = 0) {
   if (!shared) {
     shared = pool(env)
     process.once('sveltekit:shutdown', () => void shared?.end())
   }
-  return withDB(shared, async (c) => {
+  return withDB(shared, (c) => transaction(c, fn, retries))
+}
+// Opt in only for replayable operations. Never retry a failed commit or a lost connection.
+export async function transaction<T>(c: DB, fn: (c: DB) => Promise<T>, retries: number) {
+  for (let attempt = 0; ; attempt++) {
     await c.beginTransaction()
+    let value: T
     try {
-      const value = await fn(c)
+      value = await fn(c)
+    } catch (e) {
+      await c.rollback()
+      if (attempt >= retries || (e as { code?: string })?.code !== 'ER_LOCK_DEADLOCK') throw e
+      await new Promise((resolve) => setTimeout(resolve, 10 * (attempt + 1)))
+      continue
+    }
+    try {
       await c.commit()
-      return value
     } catch (e) {
       await c.rollback()
       throw e
     }
-  })
+    return value
+  }
 }
 export async function ready(c: DB) {
   const [r] = await rows(
@@ -86,7 +98,7 @@ export async function ready(c: DB) {
     r.conn !== collation ||
     r.client !== 'utf8mb4' ||
     r.results !== 'utf8mb4' ||
-    r.latest !== '026_course_listing.sql'
+    r.latest !== '029_school_consent.sql'
   )
     throw Error('DB unavailable')
 }

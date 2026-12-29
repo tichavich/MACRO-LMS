@@ -1,5 +1,8 @@
 <script lang="ts">
   import { api, message } from '$lib/api'
+  import { roles } from '$lib/office/navigation'
+  let choices = $state<{ id: string; name: string; role: string; code: string }[]>([]),
+    member = $state('')
   let login = $state(''),
     password = $state(''),
     token = $state(''),
@@ -13,7 +16,12 @@
         activate = false
         error = 'ตั้งรหัสผ่านแล้ว กรุณาเข้าสู่ระบบ'
       } else {
-        await api('login', { login, password })
+        const result = await api('login', { login, password, member: member || undefined })
+        if (result.choices) {
+          choices = result.choices
+          error = ''
+          return
+        }
         location.assign('/portal')
       }
     } catch (e) {
@@ -24,27 +32,41 @@
 
 <form class="card stack max-w-md mx-auto" onsubmit={submit}>
   <h1>{activate ? 'ตั้งรหัสผ่าน' : 'เข้าสู่ระบบ'}</h1>
-  {#if activate}<label>รหัสใช้ครั้งเดียว<input required bind:value={token} /></label>{:else}
-    <label>ชื่อผู้ใช้<input required autocomplete="username" bind:value={login} /></label>{/if}
-  <label>
-    รหัสผ่าน<input
-      required
-      minlength={activate ? 12 : 1}
-      type="password"
-      autocomplete={activate ? 'new-password' : 'current-password'}
-      bind:value={password}
-    />
-  </label>
+  {#if choices.length}
+    <label>
+      โรงเรียนและบทบาท<select required bind:value={member}>
+        <option value="">กรุณาเลือก</option>{#each choices as x}<option value={x.id}>
+            {x.name} ({x.code}) · {roles[x.role]}
+          </option>{/each}
+      </select>
+    </label>
+  {:else}
+    {#if activate}<label>รหัสใช้ครั้งเดียว<input required bind:value={token} /></label>{:else}
+      <label>ชื่อผู้ใช้<input required autocomplete="username" bind:value={login} /></label>{/if}
+    <label>
+      รหัสผ่าน<input
+        required
+        minlength={activate ? 12 : 1}
+        type="password"
+        autocomplete={activate ? 'new-password' : 'current-password'}
+        bind:value={password}
+      />
+    </label>
+  {/if}
   <p role="alert">{error}</p>
   <button>{activate ? 'บันทึก' : 'เข้าสู่ระบบ'}</button>
   <button
     type="button"
     class="soft"
     onclick={() => {
-      activate = !activate
+      if (choices.length) {
+        choices = []
+        member = ''
+        password = ''
+      } else activate = !activate
       error = ''
     }}
   >
-    {activate ? 'กลับ' : 'ใช้รหัสเชิญ'}
+    {activate || choices.length ? 'กลับ' : 'ใช้รหัสเชิญ'}
   </button>
 </form>

@@ -9,6 +9,6 @@ export const load: PageServerLoad = async ({ cookies, setHeaders }) => {
   return tx(env, async (c) => {
     const a = await actor(c, cookies.get('macro'))
     const entries = (await manage(c, a, { action: 'list' })) as Managed[]
-    return { entries, user: { role: a.role, display_name: a.display_name, code: a.code } }
+    return { entries, user: { id: a.id, role: a.role, display_name: a.display_name, code: a.code } }
   })
 }
