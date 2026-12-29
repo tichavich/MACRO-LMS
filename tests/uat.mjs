@@ -27,6 +27,8 @@ try {
   await page.locator('#download').click()
   const downloaded = JSON.parse(await readFile(await (await file).path(), 'utf8'))
   assert.equal(downloaded.values.T27, 'ผ่าน')
+  assert.equal(downloaded.values.FAMILY, 'ผ่าน')
+  assert.equal(downloaded.values.DRAFT, 'ผ่าน')
   assert.match(downloaded.state, /หยุดการรับรอง/)
   assert.deepEqual(requests, [])
   console.log('Offline UAT: 360px, incomplete, review, targets, incident and local JSON OK')
