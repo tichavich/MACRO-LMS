@@ -24,7 +24,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [families, calendar, session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
+            enum: [monitor, families, calendar, session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
         - in: header
           name: X-Macro-Member
           description: Reject a stale browser tab if the current session has a different member.
@@ -69,6 +69,12 @@ paths:
                 value: {action: room, term: "2569-1", subject: SCI101, code: A}
               view:
                 value: {run: '1', action: view}
+              submitCopy:
+                value: {run: '1', action: submitCopy, version: '12', revision: 0, text: 'ตารางสัดส่วน', checked: true}
+              returnCopy:
+                value: {run: '1', student: '7', action: returnCopy, version: '12', revision: 1, note: 'ตรวจชื่อเล่น'}
+              approve:
+                value: {run: '1', student: '7', action: approve, version: '12', revision: 1, text: 'ตารางสัดส่วน', checked: true}
               grade:
                 value: {run: '1', action: grade, student: '7', stages: [80,84,90,85], rubric: [90,90,90], impact: 95, previous: 0, peer: false}
               previewExport:
@@ -85,7 +91,7 @@ paths:
         '412':
           description: Reload and compare versions
         '422':
-          description: Invalid fields
+          description: Invalid input. Review errors may include field and a Thai message for the submitting form.
         '429':
           description: Login attempt limit
   /files/{run}/{id}:

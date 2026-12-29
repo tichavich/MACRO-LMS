@@ -1,6 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { api, message } from '$lib/api'
   import { roles } from '$lib/office/navigation'
+  // Prevent a native form submission before the login handler is attached.
+  let ready = $state(false)
+  onMount(() => {
+    ready = true
+  })
   let choices = $state<{ id: string; name: string; role: string; code: string }[]>([]),
     member = $state('')
   let login = $state(''),
@@ -41,10 +47,15 @@
       </select>
     </label>
   {:else}
-    {#if activate}<label>รหัสใช้ครั้งเดียว<input required bind:value={token} /></label>{:else}
-      <label>ชื่อผู้ใช้<input required autocomplete="username" bind:value={login} /></label>{/if}
+    {#if activate}<label>
+        รหัสใช้ครั้งเดียว<input disabled={!ready} required bind:value={token} />
+      </label>{:else}
+      <label>
+        ชื่อผู้ใช้<input disabled={!ready} required autocomplete="username" bind:value={login} />
+      </label>{/if}
     <label>
       รหัสผ่าน<input
+        disabled={!ready}
         required
         minlength={activate ? 12 : 1}
         type="password"
@@ -54,8 +65,9 @@
     </label>
   {/if}
   <p role="alert">{error}</p>
-  <button>{activate ? 'บันทึก' : 'เข้าสู่ระบบ'}</button>
+  <button disabled={!ready}>{activate ? 'บันทึก' : 'เข้าสู่ระบบ'}</button>
   <button
+    disabled={!ready}
     type="button"
     class="soft"
     onclick={() => {

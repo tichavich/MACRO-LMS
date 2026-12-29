@@ -1,0 +1,14 @@
+CREATE TABLE worker_cycle (
+  school_id BIGINT UNSIGNED PRIMARY KEY,
+  started_at DATETIME(3) NOT NULL,
+  progress_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  finished_at DATETIME(3),
+  succeeded_at DATETIME(3),
+  failed_at DATETIME(3),
+  duration_ms INT UNSIGNED,
+  total INT UNSIGNED NOT NULL,
+  pending INT UNSIGNED NOT NULL,
+  failures INT UNSIGNED NOT NULL DEFAULT 0,
+  last_error ENUM('ALERTS','CLEANUP'),
+  FOREIGN KEY(school_id) REFERENCES school(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;

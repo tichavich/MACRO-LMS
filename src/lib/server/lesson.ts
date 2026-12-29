@@ -112,6 +112,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       'grade',
       'assess',
       'approve',
+      'returnCopy',
       'assign',
       'substitute',
       'topics',
@@ -229,6 +230,8 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       Object.assign(result, await outcome(ctx, id, action, d))
       break
     case 'present':
+    case 'submitCopy':
+    case 'returnCopy':
     case 'approve':
     case 'assign':
     case 'feedback':

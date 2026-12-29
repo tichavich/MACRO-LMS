@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CopyPanel from './CopyPanel.svelte'
   import Task from './Task.svelte'
   import { prompts, type ReviewView, type Student } from './lesson'
   let {
@@ -12,8 +13,7 @@
     teacher: boolean
     act: (action: string, d?: object) => Promise<unknown>
   } = $props()
-  let checked = $state(false),
-    revision = $state(''),
+  let revision = $state(''),
     level = $state<Record<string, number>>({})
 </script>
 
@@ -21,15 +21,12 @@
   <h2>R · แลกเปลี่ยนและสะท้อนคิด</h2>
   {#if p.presentation}
     <p>หลักฐานการนำเสนอ · {p.presentation}</p>
+    {#if !p.reflection && !p.substitute}
+      {#key review.copy?.revision}
+        <CopyPanel {teacher} {review} {act} version={p.submitted!} />
+      {/key}
+    {/if}
     {#if teacher && !p.reflection}
-      {#if !review.approved}
-        <label><input type="checkbox" bind:checked /> ตรวจและลบชื่อ รหัส และข้อมูลระบุตัวแล้ว</label>
-        <Task
-          label="อนุมัติสำเนา"
-          fields={{ text: 'ข้อความสำหรับเพื่อน ไม่มีชื่อหรือลิงก์' }}
-          submit={(d) => act('approve', { ...d, checked })}
-        />
-      {/if}
       <button onclick={() => act('assign')}>สุ่มงานทั้งห้อง</button>
       <Task
         label="รับรองงานทดแทน"

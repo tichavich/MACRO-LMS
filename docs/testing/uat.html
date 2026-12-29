@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>แบบลงผลซ้อมนำร่อง • MACRO LMS</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f2f6f5;
+        color: #192f3e;
+        font:
+          17px/1.65 system-ui,
+          sans-serif;
+      }
+      header {
+        background: #10363a;
+        color: white;
+        border-bottom: 5px solid #59c6a9;
+      }
+      main,
+      header > div {
+        max-width: 980px;
+        margin: auto;
+        padding: 28px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: clamp(25px, 4vw, 36px);
+      }
+      h2 {
+        font-size: 22px;
+      }
+      h3 {
+        font-size: 19px;
+        color: #085b53;
+      }
+      small {
+        color: #abeee0;
+        letter-spacing: 0.08em;
+        font-weight: bold;
+      }
+      section,
+      article {
+        padding: 22px;
+        margin-bottom: 16px;
+        background: #fff;
+        border: 1px solid #d5e4e1;
+        border-radius: 14px;
+        break-inside: avoid;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        min-width: 0;
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        border-radius: 7px;
+        padding: 9px;
+        border: 1px solid #758791;
+        background: white;
+        color: inherit;
+      }
+      input,
+      select,
+      textarea {
+        display: block;
+        width: 100%;
+        margin: 4px 0 12px;
+        font-weight: 400;
+        min-height: 46px;
+      }
+      textarea {
+        resize: vertical;
+      }
+      button {
+        padding: 9px 18px;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid #047567;
+        outline-offset: 3px;
+      }
+      .primary {
+        background: #086b5d;
+        color: white;
+        border-color: #086b5d;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 10px 16px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      #summary {
+        padding: 14px;
+        background: #e1f2ec;
+        color: #13493d;
+        border-radius: 8px;
+        font-weight: bold;
+        margin-bottom: 18px;
+      }
+      #summary[data-blocked='true'] {
+        background: #ffebdc;
+        color: #822d11;
+      }
+      @media (max-width: 500px) {
+        main,
+        header > div {
+          padding: 16px;
+        }
+        section,
+        article {
+          padding: 15px;
+        }
+      }
+      @media print {
+        .actions {
+          display: none;
+        }
+        header {
+          color: #123539;
+          background: white;
+        }
+        small {
+          color: #123539;
+        }
+        body {
+          font-size: 13px;
+        }
+        main {
+          padding: 0;
+        }
+        textarea {
+          height: 8em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>MACRO LMS · P11</small>
+        <h1>แบบลงผลซ้อมนำร่องในโรงเรียน</h1>
+        <p>ซ้อมด้วยข้อมูลสมมติ เก็บเฉพาะรหัสหลักฐานและบทบาทผู้ตรวจ งดใส่ชื่อเด็ก รหัสผ่าน และเนื้อหางาน</p>
+      </div>
+    </header>
+    <main>
+      <form id="record" autocomplete="off">
+        <section>
+          <h2>ข้อมูลรอบทดสอบ</h2>
+          <p>กรอกหลังทดสอบจริง ไฟล์นี้ทำงานในเครื่อง ไม่มีการส่งข้อมูลหรือบันทึกอัตโนมัติ ดาวน์โหลดผลก่อนปิดหน้า</p>
+          <div class="grid">
+            <label>วันที่ทดสอบ<input name="date" type="date" required /></label>
+            <label>รุ่นโค้ด<input name="release" placeholder="commit หรือรุ่นที่ใช้" required /></label>
+            <label>รหัสรอบทดสอบ<input name="round" required /></label>
+          </div>
+          <label>อุปกรณ์ เครือข่าย และโปรแกรมอ่านจอ<input name="environment" required /></label>
+        </section>
+        <section>
+          <h2>เวลาและเป้าหมาย</h2>
+          <p>
+            จับเวลาครูตั้งแต่เปิดแม่แบบถึงเปิดสอน เป้าหมาย 15 นาที
+            ระบุเวลาฟื้นบริการและช่วงข้อมูลที่ยอมสูญเสียตามที่ตกลงกับโรงเรียน
+          </p>
+          <div id="metrics" class="grid"></div>
+        </section>
+        <h2>ผลตรวจแยกตามผู้รับผิดชอบ</h2>
+        <div id="cases"></div>
+        <section>
+          <h2>สรุปส่งผู้พิจารณา</h2>
+          <label
+            >พบข้อมูลข้ามสิทธิ์ หลักฐานหาย คะแนนผิดหรือซ้ำ งานเผยแพร่โดยไม่ได้รับอนุญาต หรือผู้เรียนติดขั้นหรือไม่
+            <select name="incident" required>
+              <option value="">ยังไม่ตรวจ</option>
+              <option>พบปัญหา</option>
+              <option>ไม่พบ</option>
+            </select></label
+          >
+          <label>ข้อจำกัด ผู้รับผิดชอบแก้ไข และวันที่ตรวจซ้ำ<textarea name="notes" rows="3"></textarea></label>
+          <p id="summary" role="status" aria-live="polite"></p>
+          <p>แบบนี้ใช้รวบรวมหลักฐาน การอนุมัติเปิดใช้งานเป็นหน้าที่ของโรงเรียน</p>
+          <div class="actions">
+            <button type="button" id="download" class="primary">ดาวน์โหลดผล JSON</button
+            ><button type="button" id="print">พิมพ์แบบลงผล</button>
+          </div>
+        </section>
+      </form>
+    </main>
+    <script>
+      const roles = [
+        ['T26', 'ครู · สำเนาสำหรับเพื่อน', 'ตรวจทั้งชื่อเล่นและบริบท ส่งคืน ขออนุมัติใหม่ สุ่มงานข้ามทีมแล้วทวนข้อมูลที่เพื่อนเห็น'],
+        [
+          'T27',
+          'ผู้เรียน · การแก้ไขคำตอบ',
+          'ทดสอบคำชมซ้ำ ข้อเสนอแนะสั้น และตอบสะท้อนคิด 3 ข้อ ตรวจตำแหน่งข้อความไทย โฟกัส และคำตอบเดิม',
+        ],
+        [
+          'T32',
+          'ผู้เรียน · การเข้าถึง',
+          'ใช้คีย์บอร์ดและโปรแกรมอ่านจอครบทุกขั้น จอ 360, 768, 1024, 1440 พิกเซล อักษร 20px รวมการกู้ร่างบนเครื่องส่วนตัว',
+        ],
+        [
+          'T34',
+          'ผู้ติดตั้ง · กู้คืนบนโฮสต์โรงเรียน',
+          'หยุด worker ตรวจคำเตือน เริ่มใหม่ ตรวจฐานและไฟล์ที่กู้คืน ตรวจสิทธิ์ที่ถอนหลังจุดสำรองและยอดส่งออก',
+        ],
+        [
+          'T35',
+          'ครู · เตรียมและเปิดหน่วย',
+          'เปิดสอนด้วยบัญชีใหม่จากแม่แบบเศษส่วน เรียนครบ M–A–C–R–O โดยปิดบริการภายนอก',
+        ],
+        [
+          'CSV',
+          'ทะเบียน · กระทบยอด',
+          'รหัส 0001 พัฒนาการ 86.80 คะแนน O 92 ได้ 18.40/20 ใน CSV ยืนยันครั้งเดียว ผู้เรียนเห็นใบรับ',
+        ],
+        [
+          'PRIVACY',
+          'ผู้ดูแล · การใช้ข้อมูลเด็ก',
+          'ทวนสิทธิ์รายห้อง การถอนผู้ปกครอง การเก็บและลบไฟล์ ร่างออฟไลน์ ช่องทางรับเรื่องและผู้สั่งหยุดระบบ',
+        ],
+      ]
+      const metrics = [
+        ['prep', 'ครูเตรียมหน่วย (นาที)'],
+        ['rto', 'เป้าฟื้นบริการ (นาที)'],
+        ['elapsed', 'กู้คืนจริง (นาที)'],
+        ['rpo', 'ยอมเสียข้อมูล (นาที)'],
+        ['loss', 'ข้อมูลขาดช่วง (นาที)'],
+      ]
+      const byId = (id) => document.getElementById(id)
+      byId('metrics').innerHTML = metrics
+        .map(
+          ([key, title]) =>
+            '<label>' +
+            title +
+            '<input type="number" min="0" step="any" required name="' +
+            key +
+            '"></label>',
+        )
+        .join('')
+      byId('cases').innerHTML = roles
+        .map(
+          ([key, title, detail]) =>
+            '<article><h3>' +
+            key +
+            ' · ' +
+            title +
+            '</h3><p>' +
+            detail +
+            '</p><div class="grid"><label>ผล ' +
+            key +
+            '<select name="' +
+            key +
+            '" required><option value="">ยังไม่ได้ทดสอบ</option><option>ผ่าน</option><option>ไม่ผ่าน</option><option>ข้าม</option></select></label><label>รหัสผู้ตรวจ ' +
+            key +
+            '<input required name="' +
+            key +
+            '-reviewer"></label></div><label>รหัสหลักฐานหรือเหตุผล ' +
+            key +
+            '<input required name="' +
+            key +
+            '-evidence"></label></article>',
+        )
+        .join('')
+      const form = byId('record')
+      function update() {
+        const values = Object.fromEntries(new FormData(form))
+        const results = roles.map(([key]) => values[key])
+        const blocked = values.incident === 'พบปัญหา' || results.includes('ไม่ผ่าน')
+        const complete = [...form.querySelectorAll('[required]')].every(
+          (el) => el.validity.valid && el.value.trim(),
+        )
+        const exceeds = (a, b) => values[a] && values[b] && Number(values[a]) > Number(values[b])
+        const late = Number(values.prep) > 15 || exceeds('elapsed', 'rto') || exceeds('loss', 'rpo')
+        const state = blocked
+          ? 'หยุดการรับรองและแก้ไขก่อนตรวจซ้ำ'
+          : late
+            ? 'เกินเป้าหมาย ให้บันทึกสาเหตุและตรวจซ้ำ'
+            : complete && results.every((v) => v === 'ผ่าน')
+              ? 'ข้อมูลครบ ส่งให้โรงเรียนพิจารณา'
+              : 'รอผลหรือหลักฐานเพิ่มเติม'
+        byId('summary').textContent =
+          'ผ่าน ' +
+          results.filter((x) => x === 'ผ่าน').length +
+          ' จาก ' +
+          roles.length +
+          ' รายการ · ' +
+          state
+        byId('summary').dataset.blocked = String(blocked || late)
+        return { values, state }
+      }
+      form.addEventListener('input', update)
+      form.addEventListener('submit', (e) => e.preventDefault())
+      byId('print').onclick = () => window.print()
+      byId('download').onclick = () => {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(
+          new Blob([JSON.stringify(update(), null, 2)], { type: 'application/json' }),
+        )
+        link.download = 'macro-p11-uat.json'
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 2000)
+      }
+      update()
+    </script>
+  </body>
+</html>
