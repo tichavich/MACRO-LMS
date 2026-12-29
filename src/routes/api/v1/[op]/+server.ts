@@ -1,3 +1,4 @@
+import { monitor } from '$lib/server/monitor'
 import { families, calendar } from '$lib/server/care'
 import { choices, consent, accept } from '$lib/server/identity'
 import { teaching } from '$lib/server/teaching'
@@ -124,6 +125,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
         if (op === 'consent') return consent(c, a, d)
         if (op === 'accept') return accept(c, a, d)
         if (op === 'families') return families(c, a, d)
+        if (op === 'monitor') return monitor(c, a)
         if (op === 'calendar') return calendar(c, a, d)
         if (op === 'teaching') return teaching(c, a, d)
         if (op === 'members') return members(c, a, d)

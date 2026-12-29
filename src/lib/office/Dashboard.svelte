@@ -1,5 +1,6 @@
 <script lang="ts">
   import Identity from './Identity.svelte'
+  import Monitor from './admin/Monitor.svelte'
   import Care from './admin/Care.svelte'
   import Teaching from './admin/Teaching.svelte'
   import Members from './admin/Members.svelte'
@@ -108,6 +109,7 @@
         <Upload data-icon="inline-start" />นำเข้ารายชื่อ
       </Button>{/if}
   </div>
+  {#if admin && !view}<Monitor compact />{/if}
   {#if !view && user.id}<Identity current={user.id} />{/if}
   {#if error}
     <Alert.Root variant="destructive">
@@ -116,6 +118,7 @@
     <Button class="self-start" variant="outline" onclick={refresh}>ลองอีกครั้ง</Button>
   {:else if !home}
     <Skeleton class="h-32" /><Skeleton class="h-72" />
+  {:else if view === 'monitor'}<Monitor />
   {:else if view === 'results'}
     <Registry />
   {:else if view === 'import'}
