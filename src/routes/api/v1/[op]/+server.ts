@@ -1,3 +1,4 @@
+import { members } from '$lib/server/members'
 import { schoolAdmin } from '$lib/server/school'
 import { manage } from '$lib/server/catalog'
 import { registry } from '$lib/server/registry'
@@ -68,11 +69,16 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
           [sha(z.string().parse(d.token))],
         )
         requireThat(i, 422, 'รหัสหมดอายุหรือใช้ไปแล้ว')
-        await change(
+        const linked = await rows(c, 'SELECT id FROM school_member WHERE user_id=? FOR UPDATE', [
+          i.user_id,
+        ])
+        requireThat(linked.length === 1, 422, 'รหัสหมดอายุหรือใช้ไปแล้ว')
+        const updated = await change(
           c,
           "UPDATE user_account SET password_hash=?,status='ACTIVE' WHERE id=? AND status IN ('INVITED','ACTIVE')",
           [await hash(pw, { algorithm: 2 }), i.user_id],
         )
+        requireThat(updated.affectedRows, 422, 'รหัสหมดอายุหรือใช้ไปแล้ว')
         await change(c, 'UPDATE session SET revoked_at=UTC_TIMESTAMP() WHERE user_id=?', [i.user_id])
         await change(c, 'UPDATE invite SET used_at=UTC_TIMESTAMP() WHERE id=?', [i.id])
         return { ok: true }
@@ -86,6 +92,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
         return { ok: true }
       }
       const a = await actor(c, token)
+      if (op === 'members') return members(c, a, d)
       if (op === 'school') return schoolAdmin(c, a, d)
       if (op === 'catalog') return manage(c, a, d)
       if (['items', 'reconcile', 'download', 'previewExport', 'export'].includes(op))

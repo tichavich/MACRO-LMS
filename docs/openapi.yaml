@@ -24,7 +24,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
+            enum: [members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
         - in: header
           name: Idempotency-Key
           schema:
@@ -38,6 +38,10 @@ paths:
               type: object
               additionalProperties: true
             examples:
+              memberCreate:
+                value: {action: create, login: sch01-teacher, name: ครูตัวอย่าง, role: TEACHER}
+              memberStatus:
+                value: {action: status, id: "7", active: false}
               schoolTerm:
                 value: {action: term, code: "2569-1", year: 2569, name: ภาคต้น}
               schoolSubject:

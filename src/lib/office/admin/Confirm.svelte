@@ -26,14 +26,9 @@
   }
 </script>
 
-<Dialog.Root bind:open>
+<Dialog.Root bind:open onOpenChange={() => (error = '')}>
   <Dialog.Trigger>
-    {#snippet child({ props })}<Button
-        {...props}
-        size="sm"
-        variant={danger ? 'destructive' : 'outline'}
-        onclick={() => (error = '')}
-      >
+    {#snippet child({ props })}<Button {...props} size="sm" variant={danger ? 'destructive' : 'outline'}>
         {label}
       </Button>{/snippet}
   </Dialog.Trigger>

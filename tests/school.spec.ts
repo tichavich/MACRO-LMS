@@ -1,3 +1,4 @@
+import { pool } from '../src/lib/server/db'
 import { test, expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -58,4 +59,65 @@ test('P10.1 bootstrap once and create classroom from empty school through UI', a
   await send(other, 'school', { action: 'room', term: '2569-1', subject: 'SCI101', code: 'B' }, 422)
   const old = await send(other, 'school', { action: 'read' })
   expect(old.items.map((x: { code: string }) => x.code)).toContain('MATH101')
+})
+
+test('P10.2 invite, recovery, shared account and school-scoped revocation', async ({
+  page,
+  request,
+}) => {
+  const { login, school } = await fixture()
+  const admin = await login('admin', page.request)
+  const other = await login('admin', undefined, true)
+  const staff = school.toLowerCase() + '-new'
+  await page.goto('/portal?view=members')
+  await page.getByLabel('ชื่อเข้าสู่ระบบ').fill(staff)
+  await page.getByLabel('ชื่อที่แสดง').fill('ครูคนใหม่')
+  await page.getByLabel('บทบาท', { exact: true }).selectOption('TEACHER')
+  await page.getByText('สร้างและออกรหัสเชิญ', { exact: true }).click()
+  const secret = page.locator('p[role=status]')
+  await expect(secret).toContainText(staff)
+  const token = (await secret.innerText()).split(' · ')[1]
+  const password = randomUUID()
+  const people = await send(admin, 'members', { action: 'list' })
+  const { id } = people.find((m: { login: string }) => m.login === staff)
+  const self = (await send(admin, 'home')).a
+  await send(admin, 'members', { action: 'status', id: self.id, active: false }, 409)
+  await send(other, 'members', { action: 'invite', id }, 403)
+  await send(admin, 'members', { action: 'create', role: 'TEACHER', name: 'ซ้ำ', login: staff }, 409)
+  const db = pool(process.env, true)
+  try {
+    await db.execute(
+      'UPDATE invite SET expires_at=UTC_TIMESTAMP()-INTERVAL 1 SECOND WHERE member_id=?',
+      [id],
+    )
+  } finally {
+    await db.end()
+  }
+  await send(request, 'activate', { token, password }, 422)
+  const next = await send(admin, 'members', { action: 'invite', id })
+  await send(request, 'activate', { token, password }, 422)
+  await send(request, 'activate', { token: next.token, password })
+  await send(request, 'activate', { token: next.token, password }, 422)
+  await send(request, 'login', { login: staff, password })
+  await send(request, 'members', { action: 'list' }, 403)
+  await page.getByLabel('ค้นหาบัญชี').fill(staff)
+  await page.getByRole('button', { name: 'จัดการบัญชี' }).click()
+  await page.getByRole('button', { name: 'ระงับสิทธิ์' }).click()
+  await page.getByRole('button', { name: 'ยืนยันระงับสิทธิ์' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'คืนสิทธิ์', exact: true })).toBeVisible()
+  await send(request, 'home', {}, 401)
+  await page.getByRole('button', { name: 'คืนสิทธิ์', exact: true }).click()
+  await page.getByRole('button', { name: 'ยืนยันคืนสิทธิ์' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'ระงับสิทธิ์', exact: true })).toBeVisible()
+  const reset = await send(admin, 'members', { action: 'invite', id })
+  await send(admin, 'members', { action: 'addRole', id, role: 'REGISTRAR' })
+  await send(request, 'activate', { token: reset.token, password: randomUUID() }, 422)
+  await send(admin, 'members', { action: 'invite', id }, 409)
+  await send(request, 'login', { login: staff, password })
+  const history = JSON.stringify(await send(admin, 'members', { action: 'history' }))
+  expect(history).toContain('member.suspend')
+  expect(history).not.toContain(token)
+  expect(history).not.toContain(reset.token)
 })

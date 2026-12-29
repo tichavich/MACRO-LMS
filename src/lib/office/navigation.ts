@@ -1,4 +1,6 @@
 import {
+  Contact,
+  History,
   Settings,
   LayoutDashboard,
   LibraryBig,
@@ -33,6 +35,8 @@ export function navigation(role: string) {
     ...(role === 'ADMIN'
       ? [
           { href: '/portal?view=setup', label: 'ตั้งค่าโรงเรียน', icon: Settings },
+          { href: '/portal?view=members', label: 'บัญชีผู้ใช้', icon: Contact },
+          { href: '/portal?view=history', label: 'ประวัติการดำเนินการ', icon: History },
           { href: '/portal?view=rights', label: 'สิทธิ์ในโรงเรียน', icon: ShieldCheck },
         ]
       : []),

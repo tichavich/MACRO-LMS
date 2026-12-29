@@ -1,7 +1,7 @@
 import { parse } from 'csv-parse/sync'
-import { randomBytes } from 'node:crypto'
+import { issue } from './members'
 import { z } from 'zod'
-import { audit, requireThat, room, sha, type Actor } from './access'
+import { audit, requireThat, room, type Actor } from './access'
 import { rows, change, type DB } from './db'
 const columns =
   'school_code,term_code,offering_code,class_code,student_code,display_name,enrollment_status'
@@ -176,17 +176,10 @@ export async function roster(c: DB, a: Actor, op: string, data: Record<string, u
       [id, school],
     )
     requireThat(m)
-    if (op === 'invite') {
-      const token = randomBytes(24).toString('hex')
-      await change(c, 'UPDATE invite SET used_at=UTC_TIMESTAMP() WHERE member_id=?', [id])
-      await change(
-        c,
-        'INSERT INTO invite(school_id,member_id,digest,expires_at) VALUES (?,?,?,UTC_TIMESTAMP()+INTERVAL 30 MINUTE)',
-        [school, id, sha(token)],
-      )
-      await audit(c, a, op, id)
-      return { token }
-    }
+    if (op === 'invite') return issue(c, a, id)
+    await change(c, 'UPDATE invite SET used_at=UTC_TIMESTAMP() WHERE member_id=? AND used_at IS NULL', [
+      id,
+    ])
     requireThat(op === 'suspend')
     await change(c, 'UPDATE school_member SET active=0 WHERE id=?', [id])
     await change(c, 'UPDATE session SET revoked_at=UTC_TIMESTAMP() WHERE member_id=?', [id])
