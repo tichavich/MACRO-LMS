@@ -1,3 +1,6 @@
+import { choices, consent, accept } from '$lib/server/identity'
+import { teaching } from '$lib/server/teaching'
+import { id } from '$lib/server/school'
 import { members } from '$lib/server/members'
 import { schoolAdmin } from '$lib/server/school'
 import { manage } from '$lib/server/catalog'
@@ -22,6 +25,22 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
     )
     const d = z.record(z.string(), z.unknown()).parse(await request.json())
     const output = await tx(env, async (c) => {
+      async function start(user: string, member: string) {
+        const token = randomBytes(32).toString('hex')
+        await change(
+          c,
+          'INSERT INTO session(user_id,member_id,token_hash,expires_at) VALUES (?,?,?,UTC_TIMESTAMP()+INTERVAL 8 HOUR)',
+          [user, member, sha(token)],
+        )
+        cookies.set('macro', token, {
+          path: '/',
+          sameSite: 'lax',
+          httpOnly: true,
+          secure: url.protocol === 'https:',
+          maxAge: 28800,
+        })
+        return { ok: true }
+      }
       if (op === 'login') {
         const login = z.string().trim().toLowerCase().min(1).max(191).parse(d.login)
         const password = z.string().max(256).parse(d.password)
@@ -46,20 +65,11 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
           await change(c, 'INSERT INTO login_attempt(login_hash) VALUES (?)', [digest])
           return null
         }
-        const token = randomBytes(32).toString('hex')
-        await change(
-          c,
-          'INSERT INTO session(user_id,member_id,token_hash,expires_at) VALUES (?,?,?,UTC_TIMESTAMP()+INTERVAL 8 HOUR)',
-          [u.id, u.mid, sha(token)],
-        )
-        cookies.set('macro', token, {
-          path: '/',
-          sameSite: 'lax',
-          httpOnly: true,
-          secure: url.protocol === 'https:',
-          maxAge: 28800,
-        })
-        return { ok: true }
+        const available = await choices(c, u.id)
+        if (available.length > 1 && d.member === undefined) return { choices: available }
+        const selected = d.member === undefined ? available[0] : available.find((x) => x.id === d.member)
+        requireThat(selected)
+        return start(u.id, selected.id)
       }
       if (op === 'activate') {
         const pw = z.string().min(12).max(256).parse(d.password)
@@ -92,6 +102,24 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
         return { ok: true }
       }
       const a = await actor(c, token)
+      const expected = request.headers.get('X-Macro-Member')
+      requireThat(!expected || expected === a.id, 401, 'บทบาทเปลี่ยนแล้ว')
+      if (op === 'session') return { ok: true }
+      if (op === 'identities') return choices(c, a.user_id)
+      if (op === 'switch') {
+        const member = id.parse(d.member)
+        requireThat((await choices(c, a.user_id)).some((x) => x.id === member))
+        const old = await change(
+          c,
+          'UPDATE session SET revoked_at=UTC_TIMESTAMP() WHERE token_hash=? AND revoked_at IS NULL',
+          [sha(token ?? '')],
+        )
+        requireThat(old.affectedRows, 401)
+        return start(a.user_id, member)
+      }
+      if (op === 'consent') return consent(c, a, d)
+      if (op === 'accept') return accept(c, a, d)
+      if (op === 'teaching') return teaching(c, a, d)
       if (op === 'members') return members(c, a, d)
       if (op === 'school') return schoolAdmin(c, a, d)
       if (op === 'catalog') return manage(c, a, d)

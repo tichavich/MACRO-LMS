@@ -12,6 +12,33 @@
   import { afterNavigate } from '$app/navigation'
   let { children } = $props()
   import { tick } from 'svelte'
+  import { api, scope } from '$lib/api'
+  $effect(() => {
+    const current = viewer
+    if (!current?.id) return
+    scope(current.id)
+    let busy = false,
+      done = false
+    async function check() {
+      if (busy) return
+      busy = true
+      try {
+        if (!done) await api('session')
+      } catch {
+        /* api redirects revoked sessions */
+      } finally {
+        busy = false
+      }
+    }
+    const timer = setInterval(check, 10000)
+    window.addEventListener('focus', check)
+    return () => {
+      done = true
+      scope('')
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+    }
+  })
   let toggle = $state<HTMLButtonElement>(),
     nav = $state<HTMLElement>()
   async function toggleMenu() {

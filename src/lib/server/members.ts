@@ -138,6 +138,7 @@ export async function members(c: DB, a: Actor, data: unknown) {
       requireThat(remaining.length, 409, 'ต้องมีผู้ดูแลที่เข้าใช้งานได้อย่างน้อยหนึ่งคน')
     }
     requireThat(d.id !== a.id, 409, 'เปลี่ยนสถานะของตนเองไม่ได้')
+    if (!d.active) await change(c, 'DELETE FROM school_consent WHERE source_id=?', [d.id])
     await change(c, 'UPDATE school_member SET active=? WHERE id=?', [d.active, d.id])
     await change(
       c,

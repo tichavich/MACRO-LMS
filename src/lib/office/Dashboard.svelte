@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Identity from './Identity.svelte'
+  import Teaching from './admin/Teaching.svelte'
   import Members from './admin/Members.svelte'
   import Setup from './admin/School.svelte'
   import { onMount } from 'svelte'
@@ -105,6 +107,7 @@
         <Upload data-icon="inline-start" />นำเข้ารายชื่อ
       </Button>{/if}
   </div>
+  {#if !view && user.id}<Identity current={user.id} />{/if}
   {#if error}
     <Alert.Root variant="destructive">
       <Alert.Title>โหลดข้อมูลไม่สำเร็จ</Alert.Title><Alert.Description>{error}</Alert.Description>
@@ -118,6 +121,7 @@
     <Import {refresh} />
   {:else if view === 'members' || view === 'history'}
     {#key view}<Members {refresh} history={view === 'history'} />{/key}
+  {:else if view === 'teaching'}<Teaching rooms={home.rooms} {refresh} />
   {:else if view === 'setup'}<Setup {refresh} />
   {:else if view === 'rights'}
     <Card.Root>

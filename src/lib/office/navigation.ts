@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   ClipboardCheck,
 } from '@lucide/svelte'
-export type Viewer = { role: string; display_name: string; code: string }
+export type Viewer = { id?: string; role: string; display_name: string; code: string }
 export const roles: Record<string, string> = {
   TEACHER: 'ครูผู้สอน',
   ADMIN: 'ผู้ดูแลระบบ',
@@ -36,6 +36,7 @@ export function navigation(role: string) {
       ? [
           { href: '/portal?view=setup', label: 'ตั้งค่าโรงเรียน', icon: Settings },
           { href: '/portal?view=members', label: 'บัญชีผู้ใช้', icon: Contact },
+          { href: '/portal?view=teaching', label: 'มอบหมายครู', icon: BookOpen },
           { href: '/portal?view=history', label: 'ประวัติการดำเนินการ', icon: History },
           { href: '/portal?view=rights', label: 'สิทธิ์ในโรงเรียน', icon: ShieldCheck },
         ]

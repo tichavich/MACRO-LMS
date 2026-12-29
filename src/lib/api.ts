@@ -1,7 +1,15 @@
+let current = ''
+export function scope(member: string) {
+  current = member
+}
 export async function api(op: string, data: object = {}, key: string = crypto.randomUUID()) {
   const response = await fetch('/api/v1/' + op, {
     method: 'POST',
-    headers: { 'Idempotency-Key': key, 'content-type': 'application/json' },
+    headers: {
+      ...(current && op !== 'login' ? { 'X-Macro-Member': current } : {}),
+      'Idempotency-Key': key,
+      'content-type': 'application/json',
+    },
     body: JSON.stringify(data),
   })
   const result = await response.json()

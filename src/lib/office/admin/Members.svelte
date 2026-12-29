@@ -80,6 +80,24 @@
         <Button variant="outline" class="self-start" onclick={() => (secret = '')}>ซ่อนรหัส</Button>
       </Card.Content>
     </Card.Root>{/if}
+  <details class="rounded-lg border p-4">
+    <summary class="cursor-pointer font-semibold">เชื่อมบัญชีจากโรงเรียนอื่น</summary>
+    <Form
+      title="ตรวจสอบผู้ให้ความยินยอม"
+      description="ตรวจตัวตนและหน้าที่กับเจ้าของบัญชีก่อนยืนยัน"
+      fields={[
+        { key: 'login', label: 'บัญชีต้นทาง' },
+        { key: 'role', label: 'บทบาทที่อนุมัติ', options },
+        { key: 'token', label: 'รหัสยินยอม' },
+      ]}
+      submit="ยืนยันเชื่อมบัญชี"
+      save={async (v) => {
+        await api('accept', v)
+        await load()
+        await refresh()
+      }}
+    />
+  </details>
   {#if member}
     {#key member.id}
       <Card.Root>
