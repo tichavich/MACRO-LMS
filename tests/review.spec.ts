@@ -86,6 +86,8 @@ test('P11.1 preview, return, exact approval and freeze after anonymous distribut
   await page.goto('/learn/' + f.run)
   await page.getByLabel('ข้อความที่จะให้เพื่อนเห็น').fill(d.text)
   await page.getByLabel('ตรวจแล้วว่าไม่มีข้อมูลระบุตัวตน').check()
+  if (process.env.P11_SHOTS)
+    await page.screenshot({ path: process.env.P11_SHOTS + '/copy-preview.png', fullPage: true })
   await page.getByText('ส่งสำเนาให้ครูตรวจ').click()
   await expect(page.getByText('รอครูตรวจ', { exact: true })).toBeVisible()
   await f.teach('approve', { ...d, revision: 1, student, text: 'แทนที่' }, 422)
@@ -101,6 +103,8 @@ test('P11.1 preview, return, exact approval and freeze after anonymous distribut
   await f.login('teacher', page.request)
   await page.reload()
   await page.getByLabel('ตรวจแล้วว่าไม่มีข้อมูลระบุตัวตน').check()
+  if (process.env.P11_SHOTS)
+    await page.screenshot({ path: process.env.P11_SHOTS + '/teacher-approval.png', fullPage: true })
   await page.getByText('อนุมัติสำเนา', { exact: true }).click()
   await expect(page.getByText('ครูอนุมัติแล้ว')).toBeVisible()
   await f.teach('assign')
@@ -147,6 +151,8 @@ test('P11.2 T27 T32 inline Thai error focuses only the invalid review, preserves
     await page.setViewportSize({ width, height: 800 })
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width)
   }
+  if (process.env.P11_SHOTS)
+    await page.screenshot({ path: process.env.P11_SHOTS + '/validation.png', fullPage: true })
   const issues = (await new AxeBuilder({ page }).analyze()).violations
   expect(issues.map((v) => [v.id, v.nodes[0].target])).toEqual([])
   const advice = 'ลองเพิ่มตัวอย่างการคำนวณปริมาณต่อคนให้ชัดเจนขึ้น'

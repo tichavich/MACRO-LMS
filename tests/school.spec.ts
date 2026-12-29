@@ -109,6 +109,17 @@ test('P10.2 invite, recovery, shared account and school-scoped revocation', asyn
   expect(history).not.toContain(reset.token)
 })
 import { classroom, mapping, origin } from './support'
+test.describe('Login before hydration', () => {
+  test.use({ javaScriptEnabled: false })
+  test('credentials cannot be entered or submitted until the handler is attached', async ({ page }) => {
+    await page.goto('/login')
+    await expect(page.getByLabel('ชื่อผู้ใช้')).toBeDisabled()
+    await expect(page.getByLabel('รหัสผ่าน', { exact: true })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'ใช้รหัสเชิญ' })).toBeDisabled()
+  })
+})
+
 test('P10.3 owner consents, chooses a school and rotates session without combining roles', async ({
   page,
   request,
@@ -147,6 +158,9 @@ test('P10.3 owner consents, chooses a school and rotates session without combini
   await page.getByText('โรงเรียนและบทบาทของฉัน').click()
   await page.getByRole('button', { name: new RegExp(target.code) }).click()
   await expect(page.getByRole('heading', { name: 'ภาพรวมงานทะเบียน' })).toBeVisible()
+  // The heading renders on the server. Wait for the new dashboard's own home request
+  // before revoking the role, so its first response cannot race the session check.
+  await expect(page.getByRole('link', { name: /^รายวิชา\s*\d+$/ })).toBeVisible()
   expect((await send(page.request, 'home')).a.id).toBe(second.id)
   await send(old, 'home', {}, 401)
   await old.dispose()
@@ -162,6 +176,10 @@ test('P10.3 owner consents, chooses a school and rotates session without combini
   await send(other, 'members', { action: 'status', id: second.id, active: false })
   await send(page.request, 'home', {}, 401)
   await send(request, 'login', { login, password, member: second.id }, 403)
+  // Observe the revoked browser session through the redirect before closing its context.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByLabel('ชื่อผู้ใช้')).toBeEnabled()
 })
 test('P10.3 lead uniqueness, independent grants and live revocation', async ({ page, browser }) => {
   const f = await classroom(),
