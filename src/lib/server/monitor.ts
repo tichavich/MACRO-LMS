@@ -1,7 +1,24 @@
-import { requireThat, type Actor } from './access'
-import { rows, type DB } from './db'
-export async function monitor(c: DB, a: Actor) {
+import { audit, requireThat, type Actor } from './access'
+import { change, rows, type DB } from './db'
+export async function monitor(c: DB, a: Actor, retry?: string) {
   requireThat(a.role === 'ADMIN')
+  if (retry) {
+    const changed = await change(
+      c,
+      `UPDATE worker_job SET status='READY',attempts=0,next_at=UTC_TIMESTAMP(3)
+      WHERE school_id=? AND run_id=? AND status='DEAD'`,
+      [a.school_id, retry],
+    )
+    requireThat(changed.affectedRows, 409, 'ไม่พบงานที่รอตรวจสอบ')
+    await audit(c, a, 'WORKER_RETRY', retry)
+  }
+  const jobs = await rows(
+    c,
+    `SELECT run_id,status,attempts,failure,
+    DATE_FORMAT(next_at,'%Y-%m-%d %H:%i:%s') next_at FROM worker_job
+    WHERE school_id=? AND status IN ('RETRY','DEAD') ORDER BY status DESC,next_at,run_id LIMIT 50`,
+    [a.school_id],
+  )
   const [row] = await rows(
     c,
     `SELECT
@@ -16,5 +33,5 @@ w.duration_ms,w.failures,w.pending,w.total,w.last_error,
 FROM school s LEFT JOIN worker_cycle w ON s.id=w.school_id WHERE s.id=?`,
     [a.school_id],
   )
-  return { ...row, alerts: Number(row.alerts) }
+  return { ...row, jobs, alerts: Number(row.alerts) }
 }

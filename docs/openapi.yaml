@@ -17,7 +17,7 @@ paths:
           description: Database unavailable or migration required
   /api/v1/{op}:
     post:
-      description: Same-origin JSON. Session required except login and activate. Supply Idempotency-Key for lesson writes and export.
+      description: Same-origin JSON. Session required except login and activate. Supply Idempotency-Key for lesson writes and export. Admin monitor lists up to 50 delayed or dead jobs. Supply retry with a dead unit run ID to requeue it in the same school.
       parameters:
         - in: path
           name: op

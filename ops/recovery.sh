@@ -26,7 +26,7 @@ backup)
   sql "$src" "$db" 'SELECT SUBSTRING_INDEX(VERSION(),".",2)' > mariadb
   grep -Eq '^(10\.6|11\.4)$' mariadb || die 'Unsupported MariaDB release'
   schema "$src" "$db" > schema
-  grep -Eq '^(029_school_consent|030_worker_cycle)\.sql$' schema || die 'Expected P10 or P11 schema'
+  grep -Eq '^(029_school_consent|030_worker_cycle|031_worker_job)\.sql$' schema || die 'Expected P10 to P12 schema'
   date -u +%FT%TZ > created
   summary "$src" "$db" > counts
   dump "$src" "$db" | gzip -n > data.sql.gz

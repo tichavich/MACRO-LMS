@@ -34,11 +34,11 @@ try{
  await withDB(p,async c=>{
  const before=await rows(c,'SELECT * FROM class_member ORDER BY id')
  assert.ok(before.length>0)
- assert.equal(await migrate(c),1)
+ assert.equal(await migrate(c),2)
  await ready(c)
  assert.equal(await migrate(c),0)
  assert.deepEqual(await rows(c,'SELECT * FROM class_member ORDER BY id'),before)
- console.log('P10 -> P11 migration, existing assignments and repeat migration OK')
+ console.log('P10 -> P12 migration, existing assignments and repeat migration OK')
  })
 }finally{await p.end()}
 JS

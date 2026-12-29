@@ -125,7 +125,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
         if (op === 'consent') return consent(c, a, d)
         if (op === 'accept') return accept(c, a, d)
         if (op === 'families') return families(c, a, d)
-        if (op === 'monitor') return monitor(c, a)
+        if (op === 'monitor') return monitor(c, a, d.retry === undefined ? undefined : id.parse(d.retry))
         if (op === 'calendar') return calendar(c, a, d)
         if (op === 'teaching') return teaching(c, a, d)
         if (op === 'members') return members(c, a, d)

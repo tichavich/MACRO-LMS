@@ -104,6 +104,8 @@ test('P11.3 admin monitoring is school scoped and recovers without disclosing er
         execFileSync(process.execPath, ['src/worker/index.ts', '--once'], {
           env: { ...process.env, DB_NAME: process.env.TEST_DB_NAME },
         })
+      expect(failed.jobs).toMatchObject([{ status: 'RETRY', attempts: 1 }])
+      await c.query('UPDATE worker_job SET next_at=UTC_TIMESTAMP() WHERE school_id=?', [school])
       restart()
       restart()
       await page.getByText('ตรวจอีกครั้ง').click()
@@ -122,5 +124,76 @@ test('P11.3 admin monitoring is school scoped and recovers without disclosing er
     })
   } finally {
     await db.end()
+  }
+})
+
+import { claim, processJob } from '../src/worker/queue'
+test('P12.1 durable leases, atomic rollback, timed retries, dead jobs and school-scoped redrive', async ({
+  page,
+}) => {
+  const f = await classroom(),
+    admin = await f.login('admin', page.request),
+    other = await f.login('admin', undefined, true)
+  const school = (await send(admin, 'home')).a.school_id,
+    p = pool(process.env, true)
+  try {
+    await withDB(p, async (c) => {
+      await schoolCycle(c, school)
+      const claims = await Promise.all([1, 2].map(() => withDB(p, (db) => claim(db, school, f.run))))
+      expect(claims.filter(Boolean)).toHaveLength(1)
+      const job = async () =>
+        (
+          await rows(
+            c,
+            'SELECT *,TIMESTAMPDIFF(SECOND,failed_at,next_at) delay FROM worker_job WHERE run_id=?',
+            [f.run],
+          )
+        )[0]
+      await c.query(
+        'UPDATE worker_job SET lease_until=UTC_TIMESTAMP()-INTERVAL 1 SECOND WHERE run_id=?',
+        [f.run],
+      )
+      expect(await claim(c, school, f.run)).toBeNull()
+      expect(await job()).toMatchObject({
+        attempts: 1,
+        status: 'RETRY',
+        failure: 'TIMEOUT',
+        delay: '30',
+      })
+      expect(await claim(c, school, f.run)).toBeNull()
+      for (let i = 2; i <= 5; i++) {
+        await c.query('UPDATE worker_job SET next_at=UTC_TIMESTAMP() WHERE run_id=?', [f.run])
+        expect(
+          await processJob(c, school, f.run, async (db) => {
+            await db.query('UPDATE unit_run SET revision=revision+1 WHERE id=?', [f.run])
+            throw Error('do not log')
+          }),
+        ).toBe(false)
+        expect(await job()).toMatchObject({
+          attempts: i,
+          status: i === 5 ? 'DEAD' : 'RETRY',
+          delay: String(30 * 2 ** (i - 1)),
+        })
+      }
+      expect((await rows(c, 'SELECT revision FROM unit_run WHERE id=?', [f.run]))[0].revision).toBe(1)
+      expect(await claim(c, school, f.run)).toBeNull()
+      expect((await send(other, 'monitor')).jobs).toEqual([])
+      await send(other, 'monitor', { retry: f.run }, 409)
+      await send(f.teacher, 'monitor', { retry: f.run }, 403)
+      await page.goto('/portal?view=monitor')
+      const retry = page.getByRole('button', { name: 'ลองใหม่หน่วย #' + f.run })
+      await retry.click({ timeout: 6000 })
+      await expect(retry).toHaveCount(0)
+      await send(admin, 'monitor', { retry: f.run }, 409)
+      expect(await schoolCycle(c, school)).toBe(true)
+      expect(await job()).toMatchObject({ attempts: 0, status: 'READY', lease_token: null })
+      expect(
+        await rows(c, "SELECT id FROM audit_event WHERE school_id=? AND action='WORKER_RETRY'", [
+          school,
+        ]),
+      ).toHaveLength(1)
+    })
+  } finally {
+    await p.end()
   }
 })
