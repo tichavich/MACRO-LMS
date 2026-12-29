@@ -209,10 +209,14 @@ test('P10.3 lead uniqueness, independent grants and live revocation', async ({ p
   const tab = await browser.newPage()
   await f.login('assistant', tab.request)
   await send(tab.request, 'previewExport', data)
-  const live = tab.waitForEvent('websocket')
+  const live = tab.waitForEvent('websocket').then(async (socket) => {
+    const frame = await socket.waitForEvent('framereceived')
+    expect(JSON.parse(String(frame.payload)).run).toBe(f.run)
+    return socket
+  })
   await tab.goto('/learn/' + f.run)
-  const socket = await live,
-    closed = socket.waitForEvent('close', { timeout: 5000 })
+  const socket = await live
+  const closed = socket.waitForEvent('close', { timeout: 5000 })
   await send(admin, 'teaching', { action: 'revoke', room, teacher: assistant })
   await closed
   await expect(tab).toHaveURL(/login/, { timeout: 13000 })
@@ -246,4 +250,69 @@ test('P10.3 changing teachers keeps previous evidence and grades', async () => {
   expect(result.lines[0].score).toBe('18.40')
   await play(next, run)('grade', { student, ...marks, previous: 1 }, 409)
   expect(await p('view')).toEqual(before)
+})
+test('P10.4 only verified relationships in the same school, revoke on an open page', async ({
+  page,
+  browser,
+}) => {
+  const f = await fixture(),
+    admin = await f.login('admin', page.request),
+    other = await f.login('admin', undefined, true)
+  const tab = await browser.newPage()
+  const parent = await f.login('unrelated', tab.request),
+    guardian = (await send(parent, 'home')).a.id
+  const student = (await send(await f.login('0002'), 'home')).a.id
+  const link = { action: 'link', student, guardian, verified: true }
+  await send(parent, 'families', link, 403)
+  await send(admin, 'families', { ...link, verified: false }, 422)
+  await send(admin, 'families', { ...link, student: guardian }, 403)
+  await send(other, 'families', link, 403)
+  await send(parent, 'child', { id: student }, 403)
+  await page.goto('/portal?view=families')
+  await page.getByLabel('บัญชีผู้ปกครอง').selectOption(guardian)
+  await page.getByLabel('นักเรียนในความดูแล').selectOption(student)
+  await page.getByLabel('ตรวจตัวตนและความสัมพันธ์แล้ว').check()
+  await page.getByText('บันทึกความสัมพันธ์', { exact: true }).click()
+  const row = page.getByRole('row').filter({ hasText: 'unrelated' })
+  await expect(row).toContainText('0002')
+  await send(admin, 'families', link, 409)
+  await tab.goto('/portal')
+  await expect(tab.getByText('นักเรียน 0002')).toBeVisible()
+  expect((await send(parent, 'home')).children).toEqual([await send(parent, 'child', { id: student })])
+  const links = await send(admin, 'families', { action: 'list' })
+  await send(other, 'families', { action: 'unlink', id: links.links[0].id }, 403)
+  await row.getByRole('button', { name: 'ถอนความสัมพันธ์' }).click()
+  await page.getByRole('button', { name: 'ยืนยันถอนความสัมพันธ์' }).click()
+  await expect(row).toHaveCount(0)
+  await send(parent, 'child', { id: student }, 401)
+  await tab.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(tab).toHaveURL(/login/)
+  await tab.close()
+  await send(await f.login('unrelated'), 'child', { id: student }, 403)
+  await send(admin, 'families', link)
+  expect((await send(admin, 'families', { action: 'list' })).links).toHaveLength(2)
+})
+test('P10.4 school calendar manages real dates and isolates schools', async ({ page }) => {
+  const f = await fixture(),
+    admin = await f.login('admin', page.request),
+    other = await f.login('admin', undefined, true)
+  const day = '2032-02-29',
+    reason = 'วันหยุดพิเศษ'
+  const payload = { action: 'close', day, reason }
+  await send(admin, 'calendar', { ...payload, day: '2031-02-29' }, 422)
+  await send(await f.login('teacher'), 'calendar', payload, 403)
+  await page.goto('/portal?view=calendar')
+  await page.getByLabel('วันที่หยุด').fill(day)
+  await page.getByLabel('เหตุผลที่หยุด').fill(reason)
+  await page.getByRole('button', { name: 'บันทึกวันหยุด' }).click()
+  const cell = page.getByRole('cell', { name: day })
+  await expect(cell).toBeVisible()
+  const [holiday] = await send(admin, 'calendar', { action: 'list' })
+  await send(admin, 'calendar', payload, 409)
+  await send(other, 'calendar', { action: 'remove', id: holiday.id }, 403)
+  expect(await send(other, 'calendar', { action: 'list' })).toEqual([])
+  await page.getByRole('button', { name: 'ยกเลิกวันหยุด' }).click()
+  await page.getByRole('button', { name: 'ยืนยันยกเลิกวันหยุด' }).click()
+  await expect(cell).toHaveCount(0)
+  expect(await send(admin, 'calendar', { action: 'list' })).toEqual([])
 })

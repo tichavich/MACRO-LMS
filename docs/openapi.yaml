@@ -24,7 +24,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
+            enum: [families, calendar, session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
         - in: header
           name: X-Macro-Member
           description: Reject a stale browser tab if the current session has a different member.
@@ -43,6 +43,14 @@ paths:
               type: object
               additionalProperties: true
             examples:
+              familiesLink:
+                value: {action: link, guardian: "8", student: "9", verified: true}
+              familiesUnlink:
+                value: {action: unlink, id: "5"}
+              calendarClose:
+                value: {action: close, day: "2030-01-01", reason: วันขึ้นปีใหม่}
+              calendarRemove:
+                value: {action: remove, id: "1"}
               switch:
                 value: {member: "8"}
               consent:

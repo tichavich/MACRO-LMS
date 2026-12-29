@@ -1,5 +1,6 @@
 <script lang="ts">
   import Identity from './Identity.svelte'
+  import Care from './admin/Care.svelte'
   import Teaching from './admin/Teaching.svelte'
   import Members from './admin/Members.svelte'
   import Setup from './admin/School.svelte'
@@ -121,6 +122,9 @@
     <Import {refresh} />
   {:else if view === 'members' || view === 'history'}
     {#key view}<Members {refresh} history={view === 'history'} />{/key}
+  {:else if view === 'calendar' || view === 'families'}{#key view}<Care
+        calendar={view === 'calendar'}
+      />{/key}
   {:else if view === 'teaching'}<Teaching rooms={home.rooms} {refresh} />
   {:else if view === 'setup'}<Setup {refresh} />
   {:else if view === 'rights'}
