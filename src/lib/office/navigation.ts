@@ -1,4 +1,5 @@
 import {
+  Settings,
   LayoutDashboard,
   LibraryBig,
   Users,
@@ -30,7 +31,10 @@ export function navigation(role: string) {
         ]
       : [{ href: '/portal?view=import', label: 'นำเข้ารายชื่อ', icon: FileUp }]),
     ...(role === 'ADMIN'
-      ? [{ href: '/portal?view=rights', label: 'สิทธิ์ในโรงเรียน', icon: ShieldCheck }]
+      ? [
+          { href: '/portal?view=setup', label: 'ตั้งค่าโรงเรียน', icon: Settings },
+          { href: '/portal?view=rights', label: 'สิทธิ์ในโรงเรียน', icon: ShieldCheck },
+        ]
       : []),
     role === 'REGISTRAR'
       ? { href: '/portal?view=results', label: 'ตรวจยอดรายคน', icon: ClipboardCheck }

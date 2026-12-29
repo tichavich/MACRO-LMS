@@ -86,7 +86,7 @@ export async function ready(c: DB) {
     r.conn !== collation ||
     r.client !== 'utf8mb4' ||
     r.results !== 'utf8mb4' ||
-    r.latest !== '026_course_listing.sql'
+    r.latest !== '027_academic_item.sql'
   )
     throw Error('DB unavailable')
 }

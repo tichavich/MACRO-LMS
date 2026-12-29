@@ -1,3 +1,4 @@
+import { schoolAdmin } from '$lib/server/school'
 import { manage } from '$lib/server/catalog'
 import { registry } from '$lib/server/registry'
 import { lesson } from '$lib/server/lesson'
@@ -85,6 +86,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
         return { ok: true }
       }
       const a = await actor(c, token)
+      if (op === 'school') return schoolAdmin(c, a, d)
       if (op === 'catalog') return manage(c, a, d)
       if (['items', 'reconcile', 'download', 'previewExport', 'export'].includes(op))
         return registry(c, a, op, d, request.headers.get('idempotency-key'))

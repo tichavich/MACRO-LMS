@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Setup from './admin/School.svelte'
   import { onMount } from 'svelte'
   import { page } from '$app/state'
   import {
@@ -114,6 +115,7 @@
     <Registry />
   {:else if view === 'import'}
     <Import {refresh} />
+  {:else if view === 'setup'}<Setup {refresh} />
   {:else if view === 'rights'}
     <Card.Root>
       <Card.Header>
