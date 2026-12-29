@@ -1,0 +1,15 @@
+[Unit]
+Description=MACRO LMS health
+After=network-online.target
+
+[Service]
+User=macro
+WorkingDirectory=/opt/macro/current
+EnvironmentFile=/etc/macro/production.env
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+Type=oneshot
+ExecStart=/usr/bin/env node ops/service.mjs health
