@@ -19,7 +19,14 @@ export type Student = {
   hints: Record<number, number>
   quiz?: { end: number; answer: string; done?: boolean; score?: number }
 }
+export type ReviewCopy = {
+  revision: number
+  status: 'PENDING' | 'RETURNED' | 'APPROVED'
+  text: string
+  note?: string
+}
 export type Lesson = {
+  reviewCopies?: Record<string, ReviewCopy>
   copies?: Record<string, string>
   reviews?: Review[]
   people: Record<string, Student>
@@ -75,6 +82,8 @@ export function owner(d: Design, p: Student, id: string) {
 export type Feedback = { first: string; second: string; advice: string; level: number }
 export type Review = { key: string; reviewer: string; version: string; feedback?: Feedback }
 export type ReviewView = {
+  copy?: ReviewCopy
+  distributed: boolean
   tasks: { key: string; text: string; feedback?: Feedback; version?: string }[]
   received: Feedback[]
   approved: boolean
