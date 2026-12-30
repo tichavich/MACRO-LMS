@@ -146,6 +146,13 @@
     bind:open={preview}
     design={classroomDesign(d)}
     questions={d.paper ? publicQuestions(d.paper) : []}
+    selection={d.paper?.shuffle || d.paper?.mixOptions
+      ? 'ตัวอย่างทั้งชุด · ตอนสอบใช้ ' +
+        (d.paper.draw ?? d.paper.questions.length) +
+        ' ข้อ' +
+        (d.paper.shuffle ? ' · สุ่มลำดับข้อ' : '') +
+        (d.paper.mixOptions ? ' · สลับตัวเลือก' : '')
+      : ''}
     minutes={d.paper?.minutes}
   />
   <Tabs.Root value={String(page)} onValueChange={(v) => (page = Number(v))} class="min-w-0 gap-4">

@@ -1,3 +1,4 @@
+import { ordered } from './order.ts'
 // Shared by the web transaction and the background worker. Lock unit_run before any write.
 import type { Paper } from '../design.ts'
 import type { Answer, Mark } from '../exam.ts'
@@ -5,6 +6,7 @@ import type { Lesson, Student } from '../lesson.ts'
 import { rows, change, type DB } from './db.ts'
 
 type Attempt = {
+  question_order: string | null
   enrollment_id: string
   ends_ms: string
   closed_ms: string | null
@@ -33,7 +35,7 @@ export async function close(c: DB, p: Student, paper: Paper, row: Attempt, now: 
   if (!p.quiz || row.closed_ms) throw Error('Attempt state mismatch')
   const answers: Answer[] = JSON.parse(row.responses)
   const grading: Grading = {
-    marks: paper.questions.map((q, i) =>
+    marks: ordered(paper, row.question_order).questions.map((q, i) =>
       q.kind === 'short' ? null : { points: q.key === answers[i] ? q.points : 0 },
     ),
   }

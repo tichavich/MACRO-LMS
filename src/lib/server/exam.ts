@@ -1,3 +1,4 @@
+import { ordered, selectOrder } from './order'
 import { z } from 'zod'
 import { publicQuestions, type Paper } from '../design'
 import type { Answer, Exam } from '../exam'
@@ -9,14 +10,17 @@ export async function examView(ctx: Context, id: string, paper: Paper, locked: b
   const { c, run, teacher, s } = ctx
   const view: Exam = {
     minutes: paper.minutes,
-    count: paper.questions.length,
-    maximum: paper.questions.reduce((n, q) => n + q.points, 0),
+    count: paper.draw ?? paper.questions.length,
+    maximum: paper.questions
+      .slice(0, paper.draw ?? paper.questions.length)
+      .reduce((n, q) => n + q.points, 0),
     status: 'ready',
     now: Date.now(),
   }
   if (!s.people[id]?.quiz) return view
   const row = await attempt(c, run, id, locked)
   requireThat(row, 409)
+  paper = ordered(paper, row.question_order)
   view.end = Number(row.ends_ms)
   view.revision = row.revision
   view.status = 'active'
@@ -37,8 +41,8 @@ export async function examView(ctx: Context, id: string, paper: Paper, locked: b
 }
 export async function examAction(ctx: Context, id: string, action: string, d: Data) {
   const { a, c, design, run, s, teacher } = ctx
-  const p = s.people[id],
-    paper = design.paper
+  const p = s.people[id]
+  let paper = design.paper
   requireThat(p && paper && design.quiz)
   const row = await attempt(c, run, id, true)
   const now = Date.now()
@@ -48,21 +52,27 @@ export async function examAction(ctx: Context, id: string, action: string, d: Da
       requireThat(!row.closed_ms && now < Number(row.ends_ms), 409)
       return
     }
+    const order = selectOrder(paper)
     const end = now + 60000 * paper.minutes
     await change(
       c,
-      `INSERT INTO quiz_attempt(enrollment_id,school_id,started_ms,ends_ms,responses)
-  SELECT id,school_id,?,?,? FROM run_enrollment WHERE run_id=? AND member_id=? AND school_id=?`,
-      [now, end, JSON.stringify(paper.questions.map(() => null)), run, id, a.school_id],
+      `INSERT INTO quiz_attempt(enrollment_id,school_id,started_ms,ends_ms,responses,question_order)
+  SELECT id,school_id,?,?,?,? FROM run_enrollment WHERE run_id=? AND member_id=? AND school_id=?`,
+      [now, end, JSON.stringify(order.map(() => null)), JSON.stringify(order), run, id, a.school_id],
     )
     p.quiz = { end, answer: '' }
     return
   }
   requireThat(row && p.quiz, 409, 'ยังไม่ได้เริ่มสอบ')
   requireThat(row.revision === d.revision, 409, 'มีการบันทึกจากหน้าต่างอื่น โปรดตรวจคำตอบล่าสุด')
+  if (action === 'finish' && !teacher) {
+    requireThat(!row.closed_ms, 409)
+    return close(c, p, paper, row, now)
+  }
+  paper = ordered(paper, row.question_order)
   if (!teacher) {
     requireThat(!row.closed_ms, 409, 'ส่งข้อสอบแล้ว')
-    if (action === 'finish') return close(c, p, paper, row, now)
+
     requireThat(action === 'answer' && now < Number(row.ends_ms), 409, 'หมดเวลาสอบแล้ว')
     const index = z
       .number()

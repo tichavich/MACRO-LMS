@@ -39,11 +39,22 @@ export const questionSchema = question.refine(
   (q) =>
     q.kind !== 'choice' || (q.key < q.options.length && new Set(q.options).size === q.options.length),
 )
-export const paperSchema = z.object({
-  minutes: z.number().int().min(1).max(180),
-  release: z.enum(['graded', 'teacher']),
-  questions: z.array(questionSchema).min(1).max(30),
-})
+export const paperSchema = z
+  .object({
+    shuffle: z.boolean().optional(),
+    mixOptions: z.boolean().optional(),
+    draw: z.number().int().positive().optional(),
+    minutes: z.number().int().min(1).max(180),
+    release: z.enum(['graded', 'teacher']),
+    questions: z.array(questionSchema).min(1).max(30),
+  })
+  .refine(
+    (p) =>
+      p.draw === undefined ||
+      (p.shuffle &&
+        p.draw <= p.questions.length &&
+        (p.draw === p.questions.length || p.questions.every((q) => q.points === p.questions[0].points))),
+  )
 export type Paper = z.infer<typeof paperSchema>
 export type Question = Paper['questions'][number]
 export type Content = z.infer<typeof contentSchema>

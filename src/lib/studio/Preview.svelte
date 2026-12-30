@@ -6,9 +6,16 @@
   let {
     design,
     questions,
+    selection,
     minutes,
     open = $bindable(),
-  }: { questions: PublicQuestion[]; minutes?: number; design: Design; open: boolean } = $props()
+  }: {
+    questions: PublicQuestion[]
+    selection: string
+    minutes?: number
+    design: Design
+    open: boolean
+  } = $props()
   let level = $state('CORE')
   let content = $derived(design.content ?? legacyContent(design))
 </script>
@@ -50,6 +57,7 @@
     {#if design.quiz}
       <section class="space-y-3 rounded-xl border p-4">
         <h3>แบบทดสอบท้าย A2 · {minutes ?? 10} นาที</h3>
+        {#if selection}<p>{selection}</p>{/if}
         {#each questions as q, i}
           <p>{i + 1}. {q.prompt} ({q.points} คะแนน)</p>
           {#if q.kind === 'short'}<p>ตอบสั้น</p>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button'
+  import { Checkbox } from '$lib/components/ui/checkbox'
   import { Input } from '$lib/components/ui/input'
   import { Textarea } from '$lib/components/ui/textarea'
   import * as Select from '$lib/components/ui/native-select'
@@ -37,6 +38,48 @@
         <Select.Option value="teacher">เมื่อครูเปิดผลรายคน</Select.Option>
       </Select.Root>
     </label>
+  </div>
+  <div class="grid gap-3 rounded-xl border bg-card p-4">
+    <h3>การจัดชุดสอบ</h3>
+    <div class="flex items-center gap-2">
+      <Checkbox
+        id="shuffle"
+        checked={paper.shuffle ?? false}
+        onCheckedChange={(checked) => {
+          paper.shuffle = checked
+          if (!checked) delete paper.draw
+        }}
+      /><label for="shuffle">สุ่มลำดับข้อรายคน</label>
+    </div>
+    <div class="flex items-center gap-2">
+      <Checkbox
+        id="mix"
+        checked={paper.mixOptions ?? false}
+        onCheckedChange={(checked) => (paper.mixOptions = checked)}
+      /><label for="mix">สลับตัวเลือกข้อเลือกตอบ</label>
+    </div>
+    {#if paper.shuffle}
+      <label>
+        จำนวนข้อที่สุ่มจากชุดนี้<Input
+          type="number"
+          min="1"
+          max={paper.questions.length}
+          placeholder="เว้นว่างเพื่อใช้ทุกข้อ"
+          value={paper.draw}
+          oninput={(e) => {
+            const el = e.currentTarget
+            if (!el.value) delete paper.draw
+            else paper.draw = el.valueAsNumber
+          }}
+        />
+      </label>
+      <p class="text-sm text-muted-foreground">
+        เมื่อสุ่มบางข้อ ทุกข้อในชุดต้องมีคะแนนเต็มเท่ากัน ลำดับจะคงเดิมเมื่อกลับเข้าสอบ
+      </p>
+      {#if paper.draw !== undefined && (paper.draw < 1 || paper.draw > paper.questions.length || !Number.isInteger(paper.draw) || (paper.draw < paper.questions.length && paper.questions.some((q) => q.points !== paper.questions[0].points)))}
+        <p role="alert">ตรวจจำนวนข้อที่สุ่มและคะแนนเต็มของแต่ละข้อ</p>
+      {/if}
+    {/if}
   </div>
   <QuestionBank bind:this={bank} bind:paper />
   {#each paper.questions as q, i (q)}
@@ -126,7 +169,7 @@
     </fieldset>
   {/each}
   <p class="font-semibold">
-    {paper.questions.length} / 30 ข้อ · รวม {paper.questions.reduce((n, q) => n + (q.points || 0), 0)} คะแนน
+    {paper.questions.length} / 30 ข้อ · รวมในชุด {paper.questions.reduce((n, q) => n + (q.points || 0), 0)} คะแนน
   </p>
   <div class="flex flex-wrap gap-2">
     {#each ['choice', 'boolean', 'short'] as kind}
