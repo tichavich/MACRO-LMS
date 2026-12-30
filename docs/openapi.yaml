@@ -30,6 +30,16 @@ paths:
         string as answer. Send marks for all short questions in question order. A 409 requires refreshing view
         before editing. Retry an identical write with the same Idempotency-Key. Exam status progresses from
         ready to active, then pending for written review, graded if held, and released.
+        Teacher bank actions are save (one valid question), list (optional search, before id, ten per page),
+        and archive (id). Only the author in the active school can access the bank. Papers accept optional
+        shuffle and mixOptions booleans. Integer draw requires shuffle and must be between one and the question
+        count. If draw is smaller than the count, give all questions the same points. Order is stable per round.
+        The teacher lesson view includes analytics for the current run only, with per-person state and aggregated
+        item statistics in original order. After start, lesson incident records an issue for the current student.
+        Teachers with confirmation rights can resolve, grant after release, or cancel before use. These four
+        writes require a reason of 1–1000 characters. Only the student can consume a grant using retake. Use
+        the latest exam.revision and an Idempotency-Key for each write. Retake starts a new clock and revision.
+        The current exam includes previous released results but internal decision notes are teacher-only.
       parameters:
         - in: path
           name: op
@@ -55,6 +65,22 @@ paths:
               type: object
               additionalProperties: true
             examples:
+              bankSave:
+                value: {action: save, question: {kind: boolean, prompt: "ไอน้ำเป็นแก๊ส", points: 1, key: true}}
+              bankList:
+                value: {action: list, search: "น้ำ"}
+              bankArchive:
+                value: {action: archive, id: "21"}
+              lessonIncident:
+                value: {action: incident, run: "12", revision: 1, reason: "เครือข่ายขัดข้อง"}
+              lessonResolve:
+                value: {action: resolve, run: "12", student: "9", revision: 2, reason: "ตรวจผลแล้ว"}
+              lessonGrant:
+                value: {action: grant, run: "12", student: "9", revision: 6, reason: "ตรวจสอบเหตุแล้ว"}
+              lessonCancel:
+                value: {action: cancel, run: "12", student: "9", revision: 7, reason: "ผู้เรียนไม่ประสงค์สอบซ่อม"}
+              lessonRetake:
+                value: {action: retake, run: "12", revision: 7}
               lessonStart:
                 value: {action: start, run: "12"}
               lessonAnswer:

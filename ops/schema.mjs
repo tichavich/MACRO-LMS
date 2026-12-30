@@ -12,7 +12,7 @@ const areas = [
   ],
   [
     'หน่วยเรียนและหลักฐาน',
-    'unit_version course_listing unit_run run_enrollment quiz_attempt learning_event file_object artifact_version',
+    'unit_version course_listing unit_run run_enrollment question_bank quiz_attempt quiz_decision learning_event file_object artifact_version',
   ],
   ['ผลการเรียนและการส่งออก', 'result_version export_batch export_item'],
   [

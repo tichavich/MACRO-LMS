@@ -85,6 +85,28 @@ test('P14.5 two rooms and versions, M to O, guardian scope, exact scores, one CS
   expect(items).toHaveLength(1)
   await send(reg, 'reconcile', { id: items[0].id, status: 'ACCEPTED', receipt: 'ใบรับวิทยาศาสตร์' })
   expect((await p('view')).receipts).toMatchObject([{ status: 'ACCEPTED' }])
+  // P15.5 Reassess A2 after the receipt. The official result and CSV must remain pinned.
+  const before = await p('view')
+  await teach('grant', { student, reason: 'ทวนความเข้าใจ', revision: before.exam.revision })
+  await p('retake', { revision: before.exam.revision + 1 })
+  expect((await p('view')).phase).toBe('DONE')
+  const revision = before.exam.revision + 2
+  for (const [index, answer] of [1, true, 'การควบแน่น'].entries())
+    await p('answer', { index, answer, revision: revision + index })
+  await p('finish', { revision: revision + 3 })
+  await teach('markQuiz', {
+    student,
+    revision: revision + 4,
+    marks: [{ points: 5, feedback: 'ครบถ้วน' }],
+  })
+  const after = await p('view')
+  expect(after.exam).toMatchObject({ round: 2, status: 'released', total: 10 })
+  expect(after.exam.decisions.at(-1).previous.total).toBe(0)
+  expect(after.p.result).toEqual(before.p.result)
+  expect(after.receipts).toEqual(before.receipts)
+  expect((await send(reg, 'download', { id })).csv).toEqual(csv)
+  expect(await send(reg, 'items')).toHaveLength(1)
+  expect((await send(teacher, 'previewExport', data)).lines).toHaveLength(0)
   await login('0001', page.request)
   await page.goto('/learn/' + run)
   await expect(page.getByText(/18.40.*ACCEPTED/)).toBeVisible()

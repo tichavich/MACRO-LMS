@@ -55,3 +55,15 @@
 | T32 การเข้าถึง | learning-ui.ts, paper.spec.ts, exam.spec.ts และแบบตรวจรับโดยผู้ใช้ |
 | T34 ย้ายและกู้คืนพร้อมข้อมูลรุ่นเก่า | upgrade.sh, operations.sh, restore.sh, restored.sh |
 | เวลาหน้าเรียนและการส่งพร้อมกัน | profile.spec.ts, exam-profile.spec.ts ตามคำสั่งใน [รายงาน P14](p14.md) |
+
+## การตรวจซ้ำ P15
+
+| ขอบเขต | หลักฐานใน tests/ |
+|---|---|
+| T12 T16 T18 T19 คลังส่วนตัวและสำเนาอิสระ | bank.spec.ts |
+| T23 ตัวเลือกและลำดับเมื่อกลับเข้าสอบ | shuffle.spec.ts, exam.spec.ts |
+| เหตุขัดข้อง การอนุมัติและบันทึกผลเดิม | retake.spec.ts, assessment.spec.ts |
+| T32 รายงานชั้นเรียน ตัวหารและสิทธิ์ | analytics.spec.ts, assessment.spec.ts |
+| T30 T31 T35 ผลหลังออกใบรับและสอบซ่อม | multisubject.spec.ts |
+| T34 ย้ายจาก 035 และกู้ข้อมูลคลังกับรอบสอบ | upgrade.sh, restore.sh, restored.sh |
+| โหลดหลายห้องและการตรวจคะแนน | exam-profile.spec.ts ตาม [วิธีทดสอบ P15](p15.md) |

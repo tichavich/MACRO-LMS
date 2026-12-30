@@ -60,14 +60,40 @@ try{
  ON r.version_id=v.id JOIN run_enrollment e ON e.run_id=r.id ORDER BY r.id,e.member_id`)
  const previous=await snapshot()
  assert.equal(previous.length,4)
- assert.equal(await migrate(c),4)
+ })
+}finally{await p.end()}
+JS
+cp db/migrations/035_*.sql "$work/db/migrations/"
+node "$work/db/migrate.ts" --test
+node --input-type=module <<'JS'
+import {pool,withDB,rows,ready} from './src/lib/server/db.ts'
+import {migrate} from './db/migrate.ts'
+import assert from 'node:assert/strict'
+const p=pool(process.env,true)
+try{
+ await withDB(p,async c=>{
+ const before=await rows(c,'SELECT * FROM class_member ORDER BY id')
+ const snapshot=()=>rows(c,`SELECT r.id,r.revision,r.state,v.design,e.member_id FROM unit_run r JOIN unit_version v
+ ON r.version_id=v.id JOIN run_enrollment e ON e.run_id=r.id ORDER BY r.id,e.member_id`)
+ const previous=await snapshot()
+ assert.equal(previous.length,4)
+ await assert.rejects(ready(c),/DB unavailable/)
+ const enrollments=await rows(c,'SELECT id,school_id FROM run_enrollment ORDER BY id LIMIT 2')
+ for(const [i,e] of enrollments.entries()){
+ await c.query('INSERT INTO quiz_attempt(enrollment_id,school_id,started_ms,ends_ms,responses,closed_ms,grading,released_ms,revision) VALUES(?,?,?,?,?,?,?,?,?)',
+ [e.id,e.school_id,1000,61000,'[1,true]',i?5000:null,i?'{"marks":[{"points":2},{"points":3}]}':null,i?5000:null,i?3:2])
+ }
+ const attempts=await rows(c,'SELECT * FROM quiz_attempt ORDER BY enrollment_id')
+ assert.equal(await migrate(c),3)
  await ready(c)
  assert.equal((await rows(c,'SELECT id FROM import_batch WHERE created_at IS NOT NULL AND cleared_at IS NULL')).length,2)
  assert.equal(await migrate(c),0)
  assert.deepEqual(await rows(c,'SELECT * FROM class_member ORDER BY id'),before)
  assert.deepEqual(await snapshot(),previous)
- assert.deepEqual(await rows(c,'SELECT * FROM quiz_attempt'),[])
- console.log('P10 -> P11 -> P12/13 -> P15 migration, existing assignments and repeat migration OK')
+ assert.deepEqual(await rows(c,'SELECT * FROM quiz_attempt ORDER BY enrollment_id'),attempts.map(r=>({...r,question_order:null})))
+ assert.deepEqual(await rows(c,'SELECT * FROM quiz_decision'),[])
+ assert.deepEqual(await rows(c,'SELECT * FROM question_bank'),[])
+ console.log('P10 -> P11 -> P12/13 -> P14 -> P15 migration, existing assignments and repeat migration OK')
  })
 }finally{await p.end()}
 JS
