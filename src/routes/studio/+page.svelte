@@ -9,12 +9,24 @@
   import { toast } from 'svelte-sonner'
   import * as Tabs from '$lib/components/ui/tabs'
   import * as Alert from '$lib/components/ui/alert'
-  import { Save, ArrowRight } from '@lucide/svelte'
+  import Preview from '$lib/studio/Preview.svelte'
+  import ContentEditor from '$lib/studio/ContentEditor.svelte'
+  import { Copy, FilePlus, Eye, Save, ArrowRight } from '@lucide/svelte'
   const steps = ['ข้อมูลและสื่อ', 'กระดานกิจกรรม', 'เกณฑ์ประเมิน', 'เปิดสอน']
   let busy = $state(false)
   import { onMount } from 'svelte'
-  import { fractions, phases, validate, type Design } from '$lib/design'
+  import {
+    classroomDesign,
+    fractions,
+    legacyContent,
+    newUnit,
+    phases,
+    validate,
+    type Design,
+  } from '$lib/design'
   import { api, message } from '$lib/api'
+  let preview = $state(false)
+  let template = $state('')
   let d = $state(fractions()),
     page = $state(0),
     info = $state(''),
@@ -45,15 +57,33 @@
     })
   })
   function load(id: string) {
-    version = id
-    d = JSON.parse(JSON.stringify(versions.find((v) => v.id === id)?.design ?? fractions()))
-    saved = id ? JSON.stringify(d) : ''
+    template = id
+    version = id === 'blank' ? '' : id
+    d =
+      id === 'blank'
+        ? newUnit()
+        : JSON.parse(JSON.stringify(versions.find((v) => v.id === id)?.design ?? fractions()))
+    page = 0
+    saved = version ? JSON.stringify(d) : ''
     info = ''
   }
+  function copyUnit() {
+    d = JSON.parse(JSON.stringify(d))
+    d.title += ' (สำเนา)'
+    d.content ??= legacyContent(d)
+    version = ''
+    saved = ''
+    page = 0
+    due = ''
+    template = 'copy'
+    info = 'กำลังสร้างหน่วยแยกจากต้นฉบับ'
+  }
   async function save() {
+    const step = page
     const result = await api('design', { design: d, version })
     versions = await api('versions')
     load(result.id)
+    page = step
     toast.success('บันทึกหน่วยการเรียนรู้แล้ว')
     info = 'บันทึกรุ่น ' + version + ' แล้ว'
   }
@@ -71,10 +101,12 @@
           class="w-full min-w-0"
           id="template"
           disabled={busy}
-          value={version}
+          value={template}
           onchange={(e) => load(e.currentTarget.value)}
         >
           <Select.Option value="">สร้างจากหน่วยเศษส่วน</Select.Option>
+          <Select.Option value="blank">โครงว่างสำหรับวิชาใหม่</Select.Option>
+          {#if template === 'copy'}<Select.Option value="copy">สำเนาที่ยังไม่บันทึก</Select.Option>{/if}
           {#each versions as v}<Select.Option value={v.id}>
               {v.design.title} · รุ่น {v.id}
             </Select.Option>{/each}
@@ -82,6 +114,18 @@
       </Field.Field>
     </div>
   </div>
+  <div class="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+    <Button variant="outline" disabled={busy} onclick={() => load('blank')}>
+      <FilePlus />สร้างหน่วยเปล่า
+    </Button>
+    <Button variant="outline" disabled={busy || !d.title.trim()} onclick={copyUnit}>
+      <Copy />คัดลอกเป็นหน่วยใหม่
+    </Button>
+    <Button class="sm:ml-auto" variant="secondary" onclick={() => (preview = true)}>
+      <Eye />ตัวอย่างมุมนักเรียน
+    </Button>
+  </div>
+  <Preview bind:open={preview} design={classroomDesign(d)} />
   <Tabs.Root value={String(page)} onValueChange={(v) => (page = Number(v))} class="min-w-0 gap-4">
     <Tabs.List class="grid h-auto! w-full grid-cols-2 gap-1 sm:grid-cols-4" aria-label="ขั้นตอนออกแบบหน่วย">
       {#each steps as title, i}<Tabs.Trigger class="min-h-10 whitespace-normal" value={String(i)}>
@@ -149,6 +193,14 @@
                     bind:value={d.quota}
                   />
                 </Field.Field>
+                {#if d.content}
+                  <ContentEditor bind:content={d.content} />
+                {:else}
+                  <Button variant="outline" onclick={() => (d.content = legacyContent(d))}>
+                    ปรับคำสั่ง คำใบ้ และชิ้นงาน
+                  </Button>
+                {/if}
+                <h2>ลำดับและเวลากิจกรรม</h2>
                 {#each d.activities as a, i}
                   <div class="grid gap-2 md:grid-cols-[1fr_8rem_8rem]">
                     <Field.Field class="min-w-0 gap-2">

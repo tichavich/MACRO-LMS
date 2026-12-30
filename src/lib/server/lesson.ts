@@ -215,6 +215,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       requireThat(state.phase === 'A2' && design.activities[i + 3].paths.includes(state.level))
       if (action === 'hint') {
         const n = z.number().int().min(1).max(3).parse(d.level)
+        requireThat(n <= (design.content?.quests[i - 1].hints.length ?? 3))
         requireThat(n <= (p.hints[i] ?? 0) + 1)
         p.hints[i] = Math.max(p.hints[i] ?? 0, n)
       } else {

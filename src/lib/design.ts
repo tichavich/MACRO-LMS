@@ -146,3 +146,51 @@ export function validate(d: Design) {
     warnings.push('เวลาต่างจากเส้นทางแนะนำ 12 ชั่วโมง')
   return { errors, warnings }
 }
+
+// P13 versions have no content block. Only materialise defaults in an editor copy.
+export function legacyContent(d: Design): Content {
+  return {
+    format: 2,
+    quests: d.activities.slice(4, 9).map((a) => ({
+      instruction: a.title,
+      hints: ['ลองวาดภาพ', 'แบ่งเป็นส่วนเท่ากัน', 'เทียบกับครึ่งหนึ่ง'],
+    })),
+    artifact: { title: 'ตารางปรับสูตร', instruction: 'สร้างตารางแสดงการแบ่งส่วนและอธิบายวิธีทำ' },
+  }
+}
+
+export function newUnit(): Design {
+  const d = fractions()
+  const names = [
+    'อ่านสถานการณ์',
+    'ตั้งคำถามและโหวต',
+    'บันทึก K และ W',
+    'ทบทวนความรู้เดิม',
+    'Q1 สังเกต',
+    'Q2 อธิบาย',
+    'Q3 เปรียบเทียบ',
+    'Q4 สำรวจเพิ่มเติม',
+    'Q5 ยกตัวอย่าง',
+    'สร้างชิ้นงานและเติม L',
+    'นำเสนอ',
+    'รีวิวสองชิ้น',
+    'สะท้อนคิดสี่ข้อ',
+    'ส่งหลักฐานตามตัวชี้วัด',
+    'ทดลองใช้จริงและบันทึกผล',
+  ]
+  return {
+    ...d,
+    title: '',
+    prompt: '',
+    reading: '',
+    alternative: '',
+    rights: '',
+    activities: d.activities.map((a, i) => ({ ...a, title: names[i] })),
+    indicators: d.indicators.map((a) => ({ ...a, name: '', criterion: '' })),
+    content: {
+      format: 2,
+      quests: Array.from({ length: 5 }, () => ({ instruction: '', hints: [] })),
+      artifact: { title: '', instruction: '' },
+    },
+  }
+}

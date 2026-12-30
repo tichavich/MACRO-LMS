@@ -29,6 +29,7 @@
   {#each parts as part, i}
     <div id={part} class="stack">
       <h3>{part} · {i ? 'บันทึกผลการใช้จริง' : 'หลักฐานตามตัวชี้วัด'}</h3>
+      {#if design.content}<p>{design.activities[13 + i].title}</p>{/if}
       {#each p.evidence?.filter((x) => x.part === part) ?? [] as log}
         <div class="soft p-4 rounded-xl">
           {#if log.plan}<p>{log.context} · {log.target} · {log.plan}</p>{/if}
