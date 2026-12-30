@@ -35,19 +35,14 @@ const question = z.discriminatedUnion('kind', [
   z.object({ ...common, kind: z.literal('boolean'), key: z.boolean() }),
   z.object({ ...common, kind: z.literal('short'), rubric: text }),
 ])
+export const questionSchema = question.refine(
+  (q) =>
+    q.kind !== 'choice' || (q.key < q.options.length && new Set(q.options).size === q.options.length),
+)
 export const paperSchema = z.object({
   minutes: z.number().int().min(1).max(180),
   release: z.enum(['graded', 'teacher']),
-  questions: z
-    .array(
-      question.refine(
-        (q) =>
-          q.kind !== 'choice' ||
-          (q.key < q.options.length && new Set(q.options).size === q.options.length),
-      ),
-    )
-    .min(1)
-    .max(30),
+  questions: z.array(questionSchema).min(1).max(30),
 })
 export type Paper = z.infer<typeof paperSchema>
 export type Question = Paper['questions'][number]

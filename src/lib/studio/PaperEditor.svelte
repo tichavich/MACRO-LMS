@@ -4,6 +4,9 @@
   import { Textarea } from '$lib/components/ui/textarea'
   import * as Select from '$lib/components/ui/native-select'
   import { ArrowUp, ArrowDown, Trash2, Plus } from '@lucide/svelte'
+  import QuestionBank from './QuestionBank.svelte'
+  import { questionSchema } from '$lib/design'
+  let bank: QuestionBank
   import type { Paper, Question } from '$lib/design'
   let { paper = $bindable() }: { paper: Paper } = $props()
   const names = { choice: 'เลือกคำตอบเดียว', boolean: 'ถูกหรือผิด', short: 'ตอบสั้น' }
@@ -35,6 +38,7 @@
       </Select.Root>
     </label>
   </div>
+  <QuestionBank bind:this={bank} bind:paper />
   {#each paper.questions as q, i (q)}
     <fieldset class="min-w-0 space-y-3 rounded-xl border bg-card p-3 md:p-4">
       <legend class="px-2 font-semibold text-primary">ข้อ {i + 1} · {names[q.kind]}</legend>
@@ -56,6 +60,13 @@
           onclick={() => move(i, 1)}
         >
           <ArrowDown />
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!questionSchema.safeParse(q).success}
+          onclick={() => bank.save(q)}
+        >
+          บันทึกข้อ {i + 1} เข้าคลัง
         </Button>
         <Button class="ml-auto" variant="ghost" onclick={() => paper.questions.splice(i, 1)}>
           <Trash2 />ลบข้อ {i + 1}

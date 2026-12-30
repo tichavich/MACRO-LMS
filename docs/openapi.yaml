@@ -36,7 +36,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [myProgress, childProgress, retention, monitor, families, calendar, session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
+            enum: [bank, myProgress, childProgress, retention, monitor, families, calendar, session, teaching, consent, accept, switch, identities, members, school, catalog, login, activate, logout, home, child, roster, preview, import, invite, suspend, design, versions, open, runs, lesson, previewExport, export, download, items, reconcile]
         - in: header
           name: X-Macro-Member
           description: Reject a stale browser tab if the current session has a different member.

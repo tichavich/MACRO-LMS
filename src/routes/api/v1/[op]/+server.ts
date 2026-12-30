@@ -1,3 +1,4 @@
+import { bank } from '$lib/server/bank'
 import { summary } from '$lib/server/summary'
 import { retention } from '$lib/server/retention'
 import { monitor } from '$lib/server/monitor'
@@ -138,6 +139,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, params: { op
         if (['items', 'reconcile', 'download', 'previewExport', 'export'].includes(op))
           return registry(c, a, op, d, request.headers.get('idempotency-key'))
         if (op === 'lesson') return lesson(c, a, d, request.headers.get('idempotency-key'))
+        if (op === 'bank') return bank(c, a, d)
         if (['runs', 'versions', 'design', 'open'].includes(op)) return studio(c, a, op, d)
         return roster(c, a, op, d)
       },

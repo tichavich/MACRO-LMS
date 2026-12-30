@@ -60,14 +60,14 @@ try{
  ON r.version_id=v.id JOIN run_enrollment e ON e.run_id=r.id ORDER BY r.id,e.member_id`)
  const previous=await snapshot()
  assert.equal(previous.length,4)
- assert.equal(await migrate(c),1)
+ assert.equal(await migrate(c),2)
  await ready(c)
  assert.equal((await rows(c,'SELECT id FROM import_batch WHERE created_at IS NOT NULL AND cleared_at IS NULL')).length,2)
  assert.equal(await migrate(c),0)
  assert.deepEqual(await rows(c,'SELECT * FROM class_member ORDER BY id'),before)
  assert.deepEqual(await snapshot(),previous)
  assert.deepEqual(await rows(c,'SELECT * FROM quiz_attempt'),[])
- console.log('P10 -> P11 -> P12/13 -> P14 migration, existing assignments and repeat migration OK')
+ console.log('P10 -> P11 -> P12/13 -> P15 migration, existing assignments and repeat migration OK')
  })
 }finally{await p.end()}
 JS
