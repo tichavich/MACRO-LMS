@@ -1,9 +1,14 @@
 <script lang="ts">
   import * as Dialog from '$lib/components/ui/dialog'
   import { Badge } from '$lib/components/ui/badge'
-  import { legacyContent, type Design, paths } from '$lib/design'
+  import { legacyContent, type Design, type PublicQuestion, paths } from '$lib/design'
   import * as Select from '$lib/components/ui/native-select'
-  let { design, open = $bindable() }: { design: Design; open: boolean } = $props()
+  let {
+    design,
+    questions,
+    minutes,
+    open = $bindable(),
+  }: { questions: PublicQuestion[]; minutes?: number; design: Design; open: boolean } = $props()
   let level = $state('CORE')
   let content = $derived(design.content ?? legacyContent(design))
 </script>
@@ -42,6 +47,18 @@
         </div>
       {/if}
     {/each}
+    {#if design.quiz}
+      <section class="space-y-3 rounded-xl border p-4">
+        <h3>แบบทดสอบท้าย A2 · {minutes ?? 10} นาที</h3>
+        {#each questions as q, i}
+          <p>{i + 1}. {q.prompt} ({q.points} คะแนน)</p>
+          {#if q.kind === 'short'}<p>ตอบสั้น</p>
+          {:else}<ol class="list-inside list-decimal">
+              {#each q.options ?? ['ถูก', 'ผิด'] as item}<li>{item}</li>{/each}
+            </ol>{/if}
+        {:else}<p>{design.content ? 'ยังไม่ได้เพิ่มข้อสอบ' : 'ข้อสอบเศษส่วนเดิม'}</p>{/each}
+      </section>
+    {/if}
     <section>
       <h3>C · {content.artifact.title}</h3>
       <p>{content.artifact.instruction}</p>

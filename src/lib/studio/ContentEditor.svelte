@@ -23,10 +23,9 @@
           variant="outline"
           size="sm"
           disabled={quest.hints.length >= 3}
-          aria-label={'เพิ่มคำใบ้ Q' + (i + 1)}
           onclick={() => quest.hints.push('')}
         >
-          <Plus />เพิ่มคำใบ้
+          <Plus />เพิ่มคำใบ้ Q{i + 1}
         </Button>
       </div>
       <Field.Field class="gap-2">

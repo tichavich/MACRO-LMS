@@ -25,6 +25,11 @@ export async function studio(c: DB, a: Actor, op: string, d: Record<string, unkn
   if (parent) requireThat(version)
   if (op === 'design') {
     const design = schema.parse(d.design)
+    requireThat(
+      design.content ? design.quiz === !!design.paper : !design.paper,
+      422,
+      'ตรวจชุดข้อสอบของรุ่นนี้',
+    )
     if (parent)
       requireThat(
         !(await rows(c, 'SELECT id FROM unit_version WHERE parent_id=?', [parent])).length,

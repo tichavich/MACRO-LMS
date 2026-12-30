@@ -31,8 +31,7 @@ test('P14.1 the pinned unit is public to its class without paper or answer key',
   await play(parent, run)('view', {}, 403)
   await play(await f.login('0006'), run)('view', {}, 403)
   await play(await f.login('teacher', undefined, true), run)('view', {}, 403)
-  const { id: invalid } = await send(f.teacher, 'design', { design: { ...design, paper: undefined } })
-  await send(f.teacher, 'open', { ...f.open, version: invalid }, 422)
+  await send(f.teacher, 'design', { design: { ...design, paper: undefined } }, 422)
 })
 test('P14.1 P13 quiz state and current attempt survive creating a new content version', async () => {
   const f = await learning(false, true)

@@ -9,6 +9,8 @@
   import { toast } from 'svelte-sonner'
   import * as Tabs from '$lib/components/ui/tabs'
   import * as Alert from '$lib/components/ui/alert'
+  import PaperEditor from '$lib/studio/PaperEditor.svelte'
+  import { publicQuestions, paperSchema, type Paper } from '$lib/design'
   import Preview from '$lib/studio/Preview.svelte'
   import ContentEditor from '$lib/studio/ContentEditor.svelte'
   import { Copy, FilePlus, Eye, Save, ArrowRight } from '@lucide/svelte'
@@ -57,6 +59,7 @@
     })
   })
   function load(id: string) {
+    cachedPaper = undefined
     template = id
     version = id === 'blank' ? '' : id
     d =
@@ -67,10 +70,24 @@
     saved = version ? JSON.stringify(d) : ''
     info = ''
   }
+  let cachedPaper = $state<Paper>()
+  function customize() {
+    d.content ??= legacyContent(d)
+    if (d.quiz) d.paper ??= cachedPaper ?? { minutes: 10, release: 'graded', questions: [] }
+  }
+  function toggleQuiz(value: boolean) {
+    d.quiz = value
+    if (value) customize()
+    else {
+      cachedPaper = d.paper
+      delete d.paper
+    }
+  }
   function copyUnit() {
     d = JSON.parse(JSON.stringify(d))
     d.title += ' (สำเนา)'
-    d.content ??= legacyContent(d)
+    cachedPaper = undefined
+    customize()
     version = ''
     saved = ''
     page = 0
@@ -125,7 +142,12 @@
       <Eye />ตัวอย่างมุมนักเรียน
     </Button>
   </div>
-  <Preview bind:open={preview} design={classroomDesign(d)} />
+  <Preview
+    bind:open={preview}
+    design={classroomDesign(d)}
+    questions={d.paper ? publicQuestions(d.paper) : []}
+    minutes={d.paper?.minutes}
+  />
   <Tabs.Root value={String(page)} onValueChange={(v) => (page = Number(v))} class="min-w-0 gap-4">
     <Tabs.List class="grid h-auto! w-full grid-cols-2 gap-1 sm:grid-cols-4" aria-label="ขั้นตอนออกแบบหน่วย">
       {#each steps as title, i}<Tabs.Trigger class="min-h-10 whitespace-normal" value={String(i)}>
@@ -178,11 +200,19 @@
                     </Field.Label>
                   </Field.Field>
                   <Field.Field orientation="horizontal">
-                    <Checkbox id="quiz" bind:checked={d.quiz} /><Field.Label for="quiz">
+                    <Checkbox id="quiz" checked={d.quiz} onCheckedChange={toggleQuiz} /><Field.Label
+                      for="quiz"
+                    >
                       เพิ่มแบบทดสอบท้าย A
                     </Field.Label>
                   </Field.Field>
                 </div>
+                {#if d.quiz && d.paper}
+                  <PaperEditor bind:paper={d.paper} />
+                {:else if d.quiz}
+                  <p>รุ่นนี้ใช้ข้อสอบเศษส่วนเดิม 10 นาที การปรับเนื้อหาต้องสร้างชุดข้อสอบใหม่</p>
+                  <Button variant="outline" onclick={customize}>สร้างชุดข้อสอบใหม่</Button>
+                {/if}
               {:else if page === 1}
                 <Field.Field class="min-w-0 gap-2">
                   <Field.Label for="quota">จำนวนงานเลือกขั้นต่ำ</Field.Label><Input
@@ -196,9 +226,7 @@
                 {#if d.content}
                   <ContentEditor bind:content={d.content} />
                 {:else}
-                  <Button variant="outline" onclick={() => (d.content = legacyContent(d))}>
-                    ปรับคำสั่ง คำใบ้ และชิ้นงาน
-                  </Button>
+                  <Button variant="outline" onclick={customize}>ปรับคำสั่ง คำใบ้ และชิ้นงาน</Button>
                 {/if}
                 <h2>ลำดับและเวลากิจกรรม</h2>
                 {#each d.activities as a, i}
@@ -308,7 +336,11 @@
           {#if report.warnings.length}<p class="mt-4">{report.warnings.join(' · ')}</p>{/if}
         </Card.Content>
         <Card.Footer class="flex flex-wrap gap-3">
-          <Button variant="outline" disabled={busy} onclick={() => run(save)}>
+          <Button
+            variant="outline"
+            disabled={busy || (!!d.paper && !paperSchema.safeParse(d.paper).success)}
+            onclick={() => run(save)}
+          >
             <Save data-icon="inline-start" />บันทึกรุ่นใหม่
           </Button>
           {#if page < 3}<Button onclick={() => page++}>
