@@ -1,3 +1,4 @@
+import { classroomDesign } from '../design'
 import { randomBytes } from 'node:crypto'
 import { outcome } from './outcome'
 import { review, reviews } from './review'
@@ -80,7 +81,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       : []
     const { vote, ...details } = p
     return {
-      design,
+      design: classroomDesign(design),
       revision: r.revision,
       receipts: p.result
         ? await rows(
@@ -225,7 +226,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
     case 'start':
     case 'answer':
     case 'finish': {
-      requireThat(design.quiz && state.percent === 100 && state.phase === 'A2')
+      requireThat(!design.content && design.quiz && state.percent === 100 && state.phase === 'A2')
       p.quiz ??= { end: Date.now() + 600000, answer: '' }
       requireThat(!p.quiz.done)
       if (action === 'answer') {

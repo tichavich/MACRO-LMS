@@ -28,6 +28,8 @@ try{
 JS
 bash ops/recovery.sh backup "$SOURCE_DB" macrotest "$work/p11"
 bash ops/recovery.sh verify "$work/p11"
+cp db/migrations/03[1-4]_*.sql "$work/db/migrations/"
+node "$work/db/migrate.ts" --test
 node --input-type=module <<'JS'
 import {pool,withDB,rows,ready} from './src/lib/server/db.ts'
 import {migrate} from './db/migrate.ts'
@@ -37,12 +39,12 @@ try{
  await withDB(p,async c=>{
  const before=await rows(c,'SELECT * FROM class_member ORDER BY id')
  assert.ok(before.length>0)
- assert.equal(await migrate(c),4)
+ assert.equal(await migrate(c),1)
  await ready(c)
  assert.equal((await rows(c,'SELECT id FROM import_batch WHERE created_at IS NOT NULL AND cleared_at IS NULL')).length,2)
  assert.equal(await migrate(c),0)
  assert.deepEqual(await rows(c,'SELECT * FROM class_member ORDER BY id'),before)
- console.log('P10 -> P11 -> P12 migration, existing assignments and repeat migration OK')
+ console.log('P10 -> P11 -> P12/13 -> P14 migration, existing assignments and repeat migration OK')
  })
 }finally{await p.end()}
 JS

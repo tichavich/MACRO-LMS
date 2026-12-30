@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { schema, validate } from '../design'
+import { classroomDesign, schema, validate } from '../design'
 import { rows, change, type DB } from './db'
 import { room, requireThat, audit, type Actor } from './access'
 export const identifier = z.string().regex(/^[1-9]\d{0,18}$/)
@@ -10,7 +10,7 @@ export async function studio(c: DB, a: Actor, op: string, d: Record<string, unkn
       `SELECT r.id,r.class_id,r.version_id,DATE_FORMAT(r.due,'%Y-%m-%d') due,v.design FROM unit_run r JOIN unit_version v ON v.id=r.version_id JOIN class_member m ON r.class_id=m.class_id AND m.active AND m.member_id=? WHERE r.school_id=? AND (? OR EXISTS(SELECT 1 FROM run_enrollment e WHERE e.run_id=r.id AND e.member_id=?)) ORDER BY r.id DESC`,
       [a.id, a.school_id, a.role === 'TEACHER', a.id],
     )
-    return result.map((r) => ({ ...r, design: JSON.parse(r.design) }))
+    return result.map((r) => ({ ...r, design: classroomDesign(JSON.parse(r.design)) }))
   }
   requireThat(a.role === 'TEACHER')
   if (op === 'versions')

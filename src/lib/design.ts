@@ -18,7 +18,34 @@ export const phases = [
 ] as const
 const text = z.string().trim().min(1).max(2000)
 const percent = z.number().int().min(0).max(100)
+// Absence of content identifies an immutable P13 unit with the original quiz.
+const contentSchema = z.object({
+  format: z.literal(2),
+  quests: z.array(z.object({ instruction: text, hints: z.array(text).max(3) })).length(5),
+  artifact: z.object({ title: text, instruction: text }),
+})
+const common = { prompt: text, points: z.number().int().min(1).max(100) }
+const question = z.discriminatedUnion('kind', [
+  z.object({
+    ...common,
+    kind: z.literal('choice'),
+    options: z.array(text.max(300)).min(2).max(6),
+    key: z.number().int().nonnegative(),
+  }),
+  z.object({ ...common, kind: z.literal('boolean'), key: z.boolean() }),
+  z.object({ ...common, kind: z.literal('short'), rubric: text }),
+])
+export const paperSchema = z.object({
+  minutes: z.number().int().min(1).max(180),
+  release: z.enum(['graded', 'teacher']),
+  questions: z.array(question).min(1).max(30),
+})
+export type Paper = z.infer<typeof paperSchema>
+export type Question = Paper['questions'][number]
+export type Content = z.infer<typeof contentSchema>
 export const schema = z.object({
+  content: contentSchema.optional(),
+  paper: paperSchema.optional(),
   title: text,
   prompt: text,
   reading: text,
@@ -42,6 +69,12 @@ export const schema = z.object({
     .length(15),
 })
 export type Design = z.infer<typeof schema>
+// This projection is shared by runs, lesson views and the Studio learner preview.
+// Never send the source paper (keys, rubrics) in a classroom payload.
+export function classroomDesign(d: Design): Design {
+  const { paper: _paper, ...safe } = d
+  return safe
+}
 export const paths = ['REMEDIAL', 'CORE', 'ENRICHMENT']
 export function fractions(): Design {
   const minutes = [10, 30, 20, 30, 45, 60, 60, 45, 45, 180, 30, 60, 30, 45, 75]
@@ -89,6 +122,7 @@ export function validate(d: Design) {
   const errors: string[] = [],
     warnings: string[] = []
   if (!schema.safeParse(d).success) return { errors: ['ตรวจช่องว่าง เวลา และโควตา 1–2 ชิ้น'], warnings }
+  if (d.content ? d.quiz !== !!d.paper : !!d.paper) errors.push('ตรวจการเปิดแบบทดสอบและชุดข้อสอบของรุ่นนี้')
   for (const arr of [d.weights, d.indicators.map((i) => i.weight)])
     if (arr.reduce((a, b) => a + b, 0) !== 100 || arr.includes(0))
       errors.push('น้ำหนักต้องมากกว่า 0 และรวม 100')
