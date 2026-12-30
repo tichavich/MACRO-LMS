@@ -44,3 +44,14 @@
 | T38 | X2 เปลี่ยนเครื่องมือและประมวลผลสรุปเหตุการณ์ซ้ำ | ส่วนขยาย |
 | T39 | X3 ขอให้ AI เขียนคำตอบหรือประเมินผลแทนครู | ส่วนขยาย |
 | T40 | X3 ผู้ใช้หลายโรงเรียน ห้องสดหลุด และได้รับ event เดิมอีกครั้ง | ส่วนขยาย |
+
+## การตรวจซ้ำ P14
+
+| ขอบเขต | หลักฐานใน tests/ |
+|---|---|
+| T02 T18 T19 แยกรุ่น เปิดสอน และพรีวิว | content.spec.ts, authoring.spec.ts, studio.spec.ts |
+| T20 T22 T23 เงื่อนไขภารกิจ การตรวจชุดข้อสอบ การบันทึกและปิดรอบ | lesson.spec.ts, paper.spec.ts, exam.spec.ts |
+| T12 T16 T30 T31 T35 สิทธิ์ผู้ปกครอง คะแนน O การส่งออกและใบรับ | multisubject.spec.ts, progress.spec.ts, outcome.spec.ts |
+| T32 การเข้าถึง | learning-ui.ts, paper.spec.ts, exam.spec.ts และแบบตรวจรับโดยผู้ใช้ |
+| T34 ย้ายและกู้คืนพร้อมข้อมูลรุ่นเก่า | upgrade.sh, operations.sh, restore.sh, restored.sh |
+| เวลาหน้าเรียนและการส่งพร้อมกัน | profile.spec.ts, exam-profile.spec.ts ตามคำสั่งใน [รายงาน P14](p14.md) |

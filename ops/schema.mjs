@@ -50,7 +50,7 @@ try {
     )
       throw Error('Check schema coverage')
     const out = [
-      '# แผนภาพและพจนานุกรมข้อมูล • P12',
+      '# แผนภาพและพจนานุกรมข้อมูล • P14',
       '',
       `MariaDB · รุ่นฐาน 035 · ${names.length} ตาราง · ${columns.length} คอลัมน์ · ${keys.length} ความสัมพันธ์`,
       '',

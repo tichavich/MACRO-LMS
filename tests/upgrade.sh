@@ -33,17 +33,40 @@ node "$work/db/migrate.ts" --test
 node --input-type=module <<'JS'
 import {pool,withDB,rows,ready} from './src/lib/server/db.ts'
 import {migrate} from './db/migrate.ts'
+import {fractions} from './src/lib/design.ts'
 import assert from 'node:assert/strict'
 const p=pool(process.env,true)
 try{
  await withDB(p,async c=>{
  const before=await rows(c,'SELECT * FROM class_member ORDER BY id')
  assert.ok(before.length>0)
+ // Keep actual 034 data through the upgrade, including both live and completed P13 attempts.
+ await assert.rejects(ready(c),/DB unavailable/)
+ const [room]=await rows(c,`SELECT cm.school_id,cm.class_id,cm.member_id FROM class_member cm
+ JOIN school_member m ON m.id=cm.member_id WHERE m.role='TEACHER' ORDER BY cm.id LIMIT 1`)
+ const students=await rows(c,`SELECT m.id FROM school_member m JOIN class_member cm ON m.id=cm.member_id
+ WHERE cm.class_id=? AND m.role='STUDENT' ORDER BY m.id LIMIT 2`,[room.class_id])
+ assert.equal(students.length,2)
+ for(const quiz of [false,true]){
+ const [version]=await c.query('INSERT INTO unit_version(school_id,author_id,design) VALUES(?,?,?)',
+ [room.school_id,room.member_id,JSON.stringify({...fractions(),quiz})])
+ const people=Object.fromEntries(students.map(({id},i)=>[id,{quests:{},hints:{},
+ quiz:quiz?{end:Date.now()+600000,answer:'1/2',...(i?{done:true,score:100}:{})}:undefined}]))
+ const [run]=await c.query('INSERT INTO unit_run(school_id,version_id,class_id,due,state) VALUES(?,?,?,?,?)',
+ [room.school_id,version.insertId,room.class_id,'2030-12-31',JSON.stringify({questions:[],people})])
+ for(const {id} of students)await c.query('INSERT INTO run_enrollment(school_id,run_id,member_id) VALUES(?,?,?)',[room.school_id,run.insertId,id])
+ }
+ const snapshot=()=>rows(c,`SELECT r.id,r.revision,r.state,v.design,e.member_id FROM unit_run r JOIN unit_version v
+ ON r.version_id=v.id JOIN run_enrollment e ON e.run_id=r.id ORDER BY r.id,e.member_id`)
+ const previous=await snapshot()
+ assert.equal(previous.length,4)
  assert.equal(await migrate(c),1)
  await ready(c)
  assert.equal((await rows(c,'SELECT id FROM import_batch WHERE created_at IS NOT NULL AND cleared_at IS NULL')).length,2)
  assert.equal(await migrate(c),0)
  assert.deepEqual(await rows(c,'SELECT * FROM class_member ORDER BY id'),before)
+ assert.deepEqual(await snapshot(),previous)
+ assert.deepEqual(await rows(c,'SELECT * FROM quiz_attempt'),[])
  console.log('P10 -> P11 -> P12/13 -> P14 migration, existing assignments and repeat migration OK')
  })
 }finally{await p.end()}

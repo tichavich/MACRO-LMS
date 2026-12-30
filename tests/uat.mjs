@@ -26,6 +26,8 @@ try {
   const file = page.waitForEvent('download', { timeout: 6000 })
   await page.locator('#download').click()
   const downloaded = JSON.parse(await readFile(await (await file).path(), 'utf8'))
+  assert.equal(downloaded.values.T23, 'ผ่าน')
+  assert.equal(downloaded.values.STUDIO, 'ผ่าน')
   assert.equal(downloaded.values.T27, 'ผ่าน')
   assert.equal(downloaded.values.FAMILY, 'ผ่าน')
   assert.equal(downloaded.values.DRAFT, 'ผ่าน')
