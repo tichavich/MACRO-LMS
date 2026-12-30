@@ -1,3 +1,4 @@
+import { decisionView } from './decisions'
 import { ordered, selectOrder } from './order'
 import { z } from 'zod'
 import { publicQuestions, type Paper } from '../design'
@@ -20,6 +21,8 @@ export async function examView(ctx: Context, id: string, paper: Paper, locked: b
   if (!s.people[id]?.quiz) return view
   const row = await attempt(c, run, id, locked)
   requireThat(row, 409)
+  Object.assign(view, await decisionView(ctx, row, paper, locked))
+  view.round = s.people[id].quiz?.round ?? 1
   paper = ordered(paper, row.question_order)
   view.end = Number(row.ends_ms)
   view.revision = row.revision

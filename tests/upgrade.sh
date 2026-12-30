@@ -60,7 +60,7 @@ try{
  ON r.version_id=v.id JOIN run_enrollment e ON e.run_id=r.id ORDER BY r.id,e.member_id`)
  const previous=await snapshot()
  assert.equal(previous.length,4)
- assert.equal(await migrate(c),3)
+ assert.equal(await migrate(c),4)
  await ready(c)
  assert.equal((await rows(c,'SELECT id FROM import_batch WHERE created_at IS NOT NULL AND cleared_at IS NULL')).length,2)
  assert.equal(await migrate(c),0)

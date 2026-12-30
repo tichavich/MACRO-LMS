@@ -47,7 +47,7 @@ export function guidance({ p, phase, design, missing, elective, asked, voting, c
       if (missing.length)
         return step('ทำภารกิจ Q' + missing[0], 'ACTIVE', '#q' + missing[0] + ' textarea')
       if (elective) return step('เลือกทำอีก ' + elective + ' ภารกิจ', 'ACTIVE', 'section textarea')
-      if (design.quiz && !p.quiz?.done)
+      if (design.quiz && !p.quiz?.done && !p.quiz?.round)
         return step('ทำแบบทดสอบ', 'ACTIVE', '#quiz button:enabled, #quiz textarea, #quiz input')
       return step('รอครูจัดกลุ่ม', 'TEACHER')
     case 'C':

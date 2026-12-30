@@ -335,7 +335,13 @@
                 </div>{/if}
             </details>
           {/if}
-          {#if v.exam}<ExamPanel exam={v.exam} id={v.id} teacher={v.teacher} {act} {refresh} />{/if}
+          {#if v.exam}{#key v.exam.round}<ExamPanel
+                exam={v.exam}
+                id={v.id}
+                teacher={v.teacher}
+                {act}
+                {refresh}
+              />{/key}{/if}
           {#if v.teacher}<h2>ขั้นปัจจุบัน · {v.phase}</h2>{/if}
           {#if ['C', 'R', 'O', 'DONE'].includes(v.phase)}<Artifact
               assignment={v.design.content?.artifact}

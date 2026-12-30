@@ -1,3 +1,4 @@
+import { decide } from './decisions'
 import { due, expire } from './attempt'
 import { examAction, examView } from './exam'
 import { classroomDesign } from '../design'
@@ -137,6 +138,9 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
   const result: Data = { ok: true, revision: Number(r.revision) + 1 }
   if (
     [
+      'grant',
+      'cancel',
+      'resolve',
       'markQuiz',
       'releaseQuiz',
       'grade',
@@ -239,6 +243,13 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       }
       break
     }
+    case 'grant':
+    case 'cancel':
+    case 'resolve':
+    case 'incident':
+    case 'retake':
+      await decide(ctx, id, action, d)
+      break
     case 'markQuiz':
     case 'releaseQuiz':
       requireThat(d.student === id)
@@ -248,7 +259,11 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
     case 'answer':
     case 'finish': {
       if (design.paper) {
-        requireThat(state.percent === 100 && state.phase === 'A2', 409, 'ตรวจสถานะการสอบ')
+        requireThat(
+          state.percent === 100 && (state.phase === 'A2' || (p.quiz?.round && action !== 'start')),
+          409,
+          'ตรวจสถานะการสอบ',
+        )
         await examAction(ctx, id, action, d)
         break
       }

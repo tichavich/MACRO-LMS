@@ -17,7 +17,7 @@ export type Student = {
   role?: string
   quests: Record<number, string>
   hints: Record<number, number>
-  quiz?: { end: number; answer: string; done?: boolean; score?: number }
+  quiz?: { round?: number; end: number; answer: string; done?: boolean; score?: number }
 }
 export type ReviewCopy = {
   revision: number
@@ -55,7 +55,7 @@ export function progress(p: Student, s: Lesson, d: Design) {
     ? 'M'
     : !p.diagnosis || !s.mapping
       ? 'A1'
-      : percent < 100 || (d.quiz && !p.quiz?.done) || (d.group && !p.team)
+      : percent < 100 || (d.quiz && !p.quiz?.done && !p.quiz?.round) || (d.group && !p.team)
         ? 'A2'
         : p.learned && p.submitted
           ? p.reflection

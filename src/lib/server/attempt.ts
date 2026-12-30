@@ -5,7 +5,8 @@ import type { Answer, Mark } from '../exam.ts'
 import type { Lesson, Student } from '../lesson.ts'
 import { rows, change, type DB } from './db.ts'
 
-type Attempt = {
+export type Attempt = {
+  started_ms: string
   question_order: string | null
   enrollment_id: string
   ends_ms: string

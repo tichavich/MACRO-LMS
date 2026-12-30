@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Decisions from './Decisions.svelte'
   import { Button } from '$lib/components/ui/button'
   import { Textarea } from '$lib/components/ui/textarea'
   import { Input } from '$lib/components/ui/input'
@@ -44,7 +45,7 @@
     info = ''
   }
   async function submit(action: string, data: object = {}, i?: number) {
-    if (busy) return
+    if (busy) return false
     busy = true
     info = ''
     try {
@@ -60,6 +61,7 @@
         delete drafts[i]
         info = 'บันทึกข้อ ' + (i + 1) + ' แล้ว'
       }
+      return !!ok
     } finally {
       busy = false
     }
@@ -82,7 +84,7 @@
 
 <section class="card min-w-0 space-y-4" id="quiz" aria-label="แบบทดสอบท้าย A2">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h2>แบบทดสอบท้าย A2</h2>
+    <h2>แบบทดสอบท้าย A2{exam.round ? ' · รอบ ' + exam.round : ''}</h2>
     <Badge aria-hidden="true" variant="secondary">{labels[exam.status]}</Badge>
   </div>
   <p>{exam.count} ข้อ · {exam.maximum} คะแนน · {exam.minutes} นาที</p>
@@ -93,7 +95,7 @@
         : labels[exam.status])}
   </p>
   {#if exam.status === 'ready'}
-    <p>สอบได้ครั้งเดียว บันทึกทีละข้อ เวลาจะเดินต่อเมื่อปิดหน้าหรือขาดการเชื่อมต่อ</p>
+    <p>สอบได้หนึ่งครั้ง หากมีเหตุขัดข้องครูอาจอนุมัติให้สอบซ่อม บันทึกทีละข้อ เวลาจะเดินต่อเมื่อปิดหน้าหรือขาดการเชื่อมต่อ</p>
     <Button disabled={busy} onclick={() => submit('start')}>เริ่มสอบ {exam.minutes} นาที</Button>
   {:else}
     {#if active}
@@ -202,4 +204,5 @@
       <Button disabled={busy} onclick={() => submit('releaseQuiz')}>เปิดผลให้ผู้เรียน</Button>
     {/if}
   {/if}
+  {#if exam.round}<Decisions {teacher} {exam} {submit} {busy} />{/if}
 </section>
