@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ExamPanel from '$lib/learning/Exam.svelte'
+  import type { Exam } from '$lib/exam'
   import LessonHeader from '$lib/learning/LessonHeader.svelte'
   import type { Phase } from '$lib/learning/summary'
   import * as Card from '$lib/components/ui/card'
@@ -20,6 +22,7 @@
   import { legacyContent, type Design } from '$lib/design'
   let { data }: PageProps = $props()
   type View = {
+    exam?: Exam
     receipts: { item_code: string; score: string; status: string }[]
     review: ReviewView
     works: Work[]
@@ -316,7 +319,7 @@
                       />
                     {/if}
                   </section>{/if}{/each}
-              {#if !v.teacher && v.design.quiz && v.percent === 100 && !v.p.quiz?.done}
+              {#if !v.teacher && !v.design.content && v.design.quiz && v.percent === 100 && !v.p.quiz?.done}
                 <div class="stack" id="quiz">
                   {#if !v.p.quiz}<button onclick={() => act('start')}>เริ่มสอบ 10 นาที</button>{:else}
                     <p>
@@ -332,6 +335,7 @@
                 </div>{/if}
             </details>
           {/if}
+          {#if v.exam}<ExamPanel exam={v.exam} id={v.id} teacher={v.teacher} {act} {refresh} />{/if}
           {#if v.teacher}<h2>ขั้นปัจจุบัน · {v.phase}</h2>{/if}
           {#if ['C', 'R', 'O', 'DONE'].includes(v.phase)}<Artifact
               assignment={v.design.content?.artifact}
