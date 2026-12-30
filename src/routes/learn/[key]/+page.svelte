@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Analytics from '$lib/learning/Analytics.svelte'
+  import { tick } from 'svelte'
+  import type { ExamSummary } from '$lib/exam'
   import ExamPanel from '$lib/learning/Exam.svelte'
   import type { Exam } from '$lib/exam'
   import LessonHeader from '$lib/learning/LessonHeader.svelte'
@@ -22,6 +25,7 @@
   import { legacyContent, type Design } from '$lib/design'
   let { data }: PageProps = $props()
   type View = {
+    analytics?: ExamSummary
     exam?: Exam
     receipts: { item_code: string; score: string; status: string }[]
     review: ReviewView
@@ -68,6 +72,15 @@
       if ((e as { status: number }).status === 403) v = undefined
       error = message(e)
     }
+  }
+  async function inspect(id: string) {
+    student = id
+    v = undefined
+    await refresh()
+    await tick()
+    const section = document.getElementById('quiz') ?? document.getElementById('student')
+    section?.focus()
+    section?.scrollIntoView({ block: 'start' })
   }
   async function act(action: string, d: object = {}) {
     error = ''
@@ -188,6 +201,7 @@
           </Field.Field>
         </Card.Footer>
       </Card.Root>
+      {#if v.analytics}<Analytics data={v.analytics} {inspect} />{/if}
     {/if}
     {#key v.id}
       <div class={v.teacher ? 'stack' : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]'}>

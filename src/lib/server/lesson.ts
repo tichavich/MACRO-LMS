@@ -1,3 +1,4 @@
+import { analytics } from './analytics'
 import { decide } from './decisions'
 import { due, expire } from './attempt'
 import { examAction, examView } from './exam'
@@ -92,6 +93,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
     const { vote, ...details } = p
     return {
       design: classroomDesign(design),
+      analytics: teacher && design.paper ? await analytics(ctx, design.paper, locked) : undefined,
       exam:
         design.paper && id && (p.quiz || (!teacher && state.phase === 'A2' && state.percent === 100))
           ? await examView(ctx, id, design.paper, locked)

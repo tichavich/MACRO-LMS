@@ -82,7 +82,7 @@
   }
 </script>
 
-<section class="card min-w-0 space-y-4" id="quiz" aria-label="แบบทดสอบท้าย A2">
+<section class="card min-w-0 space-y-4" id="quiz" tabindex="-1" aria-label="แบบทดสอบท้าย A2">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2>แบบทดสอบท้าย A2{exam.round ? ' · รอบ ' + exam.round : ''}</h2>
     <Badge aria-hidden="true" variant="secondary">{labels[exam.status]}</Badge>

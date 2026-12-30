@@ -24,7 +24,7 @@ async function events(c: DB, enrollment: string, lock: boolean) {
     [enrollment],
   )
 }
-function current(entries: Entry[]) {
+export function current(entries: Pick<Entry, 'kind'>[]) {
   const canRetake =
     entries.findLast((e) => ['grant', 'cancel', 'retake'].includes(e.kind))?.kind === 'grant'
   const incident =

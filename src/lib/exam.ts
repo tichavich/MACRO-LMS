@@ -37,3 +37,28 @@ export type Decision = {
     marks: Mark[]
   }
 }
+export type ExamSummary = {
+  maximum: number
+  average: number | null
+  checked: number
+  expired: number
+  people: {
+    id: string
+    name: string
+    code: string
+    status: Exam['status']
+    round: number
+    incident: boolean
+    canRetake: boolean
+    score: number | null
+  }[]
+  questions: {
+    prompt: string
+    seen: number
+    blank: number
+    checked: number
+    points: number
+    maximum: number
+    choices: { title: string; count: number }[]
+  }[]
+}
