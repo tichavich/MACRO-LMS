@@ -51,7 +51,7 @@ export function progress(p: Student, s: Lesson, d: Design) {
   const missing = [1, 2, 3].filter((i) => !p.quests[i])
   const elective = Math.max(0, d.quota - [4, 5].filter((i) => p.quests[i]).length)
   const percent = Math.round(100 * (1 - (missing.length + elective) / (3 + d.quota)))
-  const phase = !m
+  const phase: 'M' | 'A1' | 'A2' | 'C' | 'R' | 'O' | 'DONE' = !m
     ? 'M'
     : !p.diagnosis || !s.mapping
       ? 'A1'

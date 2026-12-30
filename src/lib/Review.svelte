@@ -17,8 +17,8 @@
     level = $state<Record<string, number>>({})
 </script>
 
-<section class="card stack">
-  <h2>R · แลกเปลี่ยนและสะท้อนคิด</h2>
+<section id="stage-R" class="card stack">
+  <h2 tabindex="-1">R · แลกเปลี่ยนและสะท้อนคิด</h2>
   {#if p.presentation}
     <p>หลักฐานการนำเสนอ · {p.presentation}</p>
     {#if !p.reflection && !p.substitute}
@@ -59,7 +59,9 @@
       {#each p.reflection.answers as answer, i}<p>{prompts[i]} · {answer}</p>{/each}
     {:else if !teacher}
       {#if p.substitute || review.tasks.filter((t) => t.feedback).length === 2}
-        <label>ฉบับปรับปรุง (เว้นว่างเพื่อคงงานเดิม)<textarea bind:value={revision}></textarea></label>
+        <label>
+          ฉบับปรับปรุง (เว้นว่างเพื่อคงงานเดิม)<textarea id="revision" bind:value={revision}></textarea>
+        </label>
         <Task
           label="บันทึกสะท้อนคิด"
           fields={{

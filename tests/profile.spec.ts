@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from '@playwright/test'
+import { test, expect, type Page, type APIRequestContext } from '@playwright/test'
 import { WebSocket } from 'ws'
 import { once } from 'node:events'
 import { fractions } from '../src/lib/design'
@@ -37,6 +37,7 @@ if (process.env.P10_PROFILE === '1')
     const teach = play(teacher, run)
     const students: APIRequestContext[] = []
     const sockets: WebSocket[] = []
+    const screens: Page[] = []
     try {
       const cold: number[] = []
       for (let i = 1; i <= 35; i++) {
@@ -74,13 +75,49 @@ if (process.env.P10_PROFILE === '1')
         await p('kw', { k: 'ทำอาหาร', w: 'แบ่งเท่าไร' })
       }
       for (const client of [...students, teacher]) sockets.push(await connect(client, run))
+      // Optional second run with five real renderers, separate from the 36-socket baseline.
+      if (process.env.P13_DOM === '1') {
+        for (const client of students.slice(0, 5)) {
+          const page = await browser.newPage({ storageState: await client.storageState() })
+          screens.push(page)
+          await page.goto('/learn/' + run)
+          await expect(page.getByText('กระดานคำถาม')).toBeVisible()
+        }
+      }
       async function burst(group: boolean) {
+        // Wait for a visible layout and two animation frames. Includes browser IPC.
+        async function render(page: Page, start: number) {
+          await page.waitForFunction(
+            (team) => {
+              const rows = Array.from(document.querySelectorAll<HTMLParagraphElement>('main p')).filter(
+                (p) =>
+                  p.getClientRects().length > 0 &&
+                  (team
+                    ? /บทบาท \d+ · 25%/.test(p.innerText)
+                    : p.innerText.includes('ต้องแบ่งส่วนผสมอย่างไรให้เพียงพอสำหรับทุกคน ')),
+              )
+              return rows.length === (team ? 5 : 35)
+            },
+            group,
+            { timeout: 15000 },
+          )
+          await page.evaluate(
+            () =>
+              new Promise<void>((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+              ),
+          )
+          return performance.now() - start
+        }
+        if (group) for (const page of screens) await expect(page.getByText('ขั้นปัจจุบัน · A2')).toBeVisible()
         const start = performance.now()
         const times = Array<number>(36).fill(0)
+        let reads = 0
         let failure: unknown
         const listeners = sockets.map((socket, i) => {
           const check = async () => {
             try {
+              reads++
               const view = await (players[i] ?? teach)('view')
               const ready = group
                 ? view.peers.length === 5 &&
@@ -95,6 +132,7 @@ if (process.env.P10_PROFILE === '1')
           return check
         })
         try {
+          const painted = Promise.allSettled(screens.map((page) => render(page, start)))
           await Promise.all(
             players.map((p, i) =>
               group
@@ -107,6 +145,14 @@ if (process.env.P10_PROFILE === '1')
             .toBe(36)
           if (failure) throw failure
           report(group ? 'team' : 'board', times, group ? 3000 : 2000)
+          console.log(group ? 'team socket reads' : 'board socket reads', reads)
+          if (screens.length) {
+            const rendered = (await painted).map((r) => {
+              if (r.status === 'rejected') throw r.reason
+              return r.value
+            })
+            report(group ? 'team DOM' : 'board DOM', rendered, group ? 3000 : 2000)
+          }
         } finally {
           sockets.forEach((s, i) => s.off('message', listeners[i]))
         }
@@ -123,6 +169,7 @@ if (process.env.P10_PROFILE === '1')
       await burst(true)
     } finally {
       for (const s of sockets) s.terminate()
+      await Promise.all(screens.map((page) => page.close()))
       await Promise.all([...students, teacher].map((c) => c.dispose()))
     }
   })

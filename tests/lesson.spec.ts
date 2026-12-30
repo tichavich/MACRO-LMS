@@ -51,8 +51,11 @@ test('T01–03 T20 T22 T23 live board, quotas, quiz resume', async ({ page, brow
   await b('draft', { text }, 403)
   await second.close()
 })
-test('T16 WebSocket revokes a suspended account without sharing student data', async ({ page }) => {
-  const { run, login, ids } = await learning()
+test('T16 WebSocket revokes a suspended account without sharing student data', async ({
+  page,
+  browser,
+}) => {
+  const { run, login, ids, players } = await learning(false, false, 2)
   const admin = await login('admin')
   await login('0001', page.request)
   const frames: string[] = []
@@ -62,8 +65,24 @@ test('T16 WebSocket revokes a suspended account without sharing student data', a
   const socket = await live
   await expect.poll(() => frames.length).toBeGreaterThan(0)
   expect(Object.keys(JSON.parse(frames[0])).sort()).toEqual(['revision', 'run', 'type'])
+  const peer = await browser.newPage()
+  await login('0002', peer.request)
+  const connected = peer.waitForEvent('websocket')
+  await peer.goto('/learn/' + run)
+  const peerSocket = await connected
+  await expect(peer.getByText('กระดานคำถาม')).toBeVisible()
   const closed = socket.waitForEvent('close', { timeout: 3500 })
   await send(admin, 'suspend', { id: ids[0] })
   await closed
   await expect(page).toHaveURL(/login/)
+  // Revoking one member in a poll batch must not close the other sockets.
+  const count = frames.length
+  const next = peerSocket.waitForEvent('framereceived', { timeout: 3500 })
+  const text = 'ทำอย่างไรให้แต่ละจานมีปริมาณเท่ากัน'
+  await players[1]('question', { text })
+  await next
+  await expect(peer.getByText('ฉัน · ' + text)).toBeVisible()
+  expect(peerSocket.isClosed()).toBe(false)
+  expect(frames).toHaveLength(count)
+  await peer.close()
 })

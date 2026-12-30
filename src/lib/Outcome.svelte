@@ -23,43 +23,45 @@
   let last = $derived(parts.map((part) => p.evidence?.findLast((x) => x.part === part)))
 </script>
 
-<section class="card stack">
-  <h2>O · นำไปใช้จริง</h2>
+<section id="stage-O" class="card stack">
+  <h2 tabindex="-1">O · นำไปใช้จริง</h2>
   <p>ผลงานรุ่น {p.reflection?.version} · ส่งส่วนตัวถึงครู</p>
   {#each parts as part, i}
-    <h3>{part} · {i ? 'บันทึกผลการใช้จริง' : 'หลักฐานตามตัวชี้วัด'}</h3>
-    {#each p.evidence?.filter((x) => x.part === part) ?? [] as log}
-      <div class="soft p-4 rounded-xl">
-        {#if log.plan}<p>{log.context} · {log.target} · {log.plan}</p>{/if}
-        <p>{log.text}</p>
-        <strong>
-          {log.status === 'WAITING' ? 'รอตรวจ' : log.status === 'PASSED' ? 'ผ่านแล้ว' : 'ส่งคืน'} · {log.note ??
-            ''}
-        </strong>
-      </div>
-    {/each}
-    {#if teacher && last[i]?.status === 'WAITING'}
-      <label>
-        ผลตรวจ {part}<select bind:value={status[part]}>
-          <option value="PASSED">ผ่าน</option><option value="RETURNED">ส่งคืน</option>
-        </select>
-      </label>
-      <Task
-        label={'บันทึกผล ' + part}
-        fields={{ note: 'เหตุผลและข้อเสนอแนะ' }}
-        submit={(d) => act('assess', { ...d, part, status: status[part] ?? 'PASSED' })}
-      />
-    {:else if !teacher && (!last[i] || last[i]?.status === 'RETURNED')}
-      <Task
-        label={'ส่ง ' + part}
-        fields={i
-          ? { context: 'บริบท', target: 'ผู้ได้รับประโยชน์', plan: 'แผนและจุดประสงค์', text: 'ผลที่เกิดขึ้นจริง' }
-          : { text: 'อธิบายวิธีทำและเหตุผล' }}
-        submit={(d) => act('evidence', { part, ...d })}
-      />
-    {/if}{/each}
+    <div id={part} class="stack">
+      <h3>{part} · {i ? 'บันทึกผลการใช้จริง' : 'หลักฐานตามตัวชี้วัด'}</h3>
+      {#each p.evidence?.filter((x) => x.part === part) ?? [] as log}
+        <div class="soft p-4 rounded-xl">
+          {#if log.plan}<p>{log.context} · {log.target} · {log.plan}</p>{/if}
+          <p>{log.text}</p>
+          <strong>
+            {log.status === 'WAITING' ? 'รอตรวจ' : log.status === 'PASSED' ? 'ผ่านแล้ว' : 'ส่งคืน'} · {log.note ??
+              ''}
+          </strong>
+        </div>
+      {/each}
+      {#if teacher && last[i]?.status === 'WAITING'}
+        <label>
+          ผลตรวจ {part}<select bind:value={status[part]}>
+            <option value="PASSED">ผ่าน</option><option value="RETURNED">ส่งคืน</option>
+          </select>
+        </label>
+        <Task
+          label={'บันทึกผล ' + part}
+          fields={{ note: 'เหตุผลและข้อเสนอแนะ' }}
+          submit={(d) => act('assess', { ...d, part, status: status[part] ?? 'PASSED' })}
+        />
+      {:else if !teacher && (!last[i] || last[i]?.status === 'RETURNED')}
+        <Task
+          label={'ส่ง ' + part}
+          fields={i
+            ? { context: 'บริบท', target: 'ผู้ได้รับประโยชน์', plan: 'แผนและจุดประสงค์', text: 'ผลที่เกิดขึ้นจริง' }
+            : { text: 'อธิบายวิธีทำและเหตุผล' }}
+          submit={(d) => act('evidence', { part, ...d })}
+        />
+      {/if}
+    </div>{/each}
   {#if p.result}
-    <h3>ครูรับรองแล้ว · รุ่น {p.result.version}</h3>
+    <h3 id="results" tabindex="-1">ครูรับรองแล้ว · รุ่น {p.result.version}</h3>
     <p>พัฒนาการใน LMS · {p.result.development}/100</p>
     <p>{p.result.peerReason}</p>
     <p>ผลที่ส่งทะเบียน · O {p.result.o}/100 (O1 {p.result.o1} · O2 {p.result.o2})</p>

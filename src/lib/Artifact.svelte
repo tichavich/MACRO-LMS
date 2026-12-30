@@ -26,6 +26,8 @@
   let secret = $state<CryptoKey>(),
     writes = Promise.resolve()
   let draft = $state<Draft>(),
+    online = $state(true),
+    stored = $state(''),
     local = $state(false),
     dirty = $state(false),
     busy = $state(false),
@@ -53,9 +55,11 @@
       .then(async () => {
         if (copy && cryptoKey) {
           await storeDraft(name, cryptoKey, copy)
-          info = 'เก็บร่างในเครื่องแล้ว'
+          stored = copy.event
+          if (copy.event === draft?.event && dirty) info = 'เก็บร่างในเครื่องแล้ว'
         } else {
           await del(name)
+          stored = ''
           info = 'ลบร่างในเครื่องแล้ว'
         }
       })
@@ -67,11 +71,12 @@
   function edit() {
     if (!draft) return
     dirty = true
+    info = ''
     draft.event = crypto.randomUUID()
     if (local) queueMicrotask(() => void remember())
   }
   async function save(submit = false) {
-    if (busy || !draft || conflict || p.submitted || teacher || (!dirty && !submit)) return
+    if (!online || busy || !draft || conflict || p.submitted || teacher || (!dirty && !submit)) return
     busy = true
     const before = draft.event
     try {
@@ -83,7 +88,7 @@
       draft.base = res.version
       if (before === draft.event) dirty = false
       if (local) await remember()
-      info = submit ? 'ส่งแล้ว' : 'บันทึกบนเซิร์ฟเวอร์แล้ว'
+      if (!dirty) info = submit ? 'ส่งแล้ว' : 'บันทึกบนเซิร์ฟเวอร์แล้ว'
       await refresh()
     } catch (e) {
       info = message(e)
@@ -127,6 +132,7 @@
         if (old && !dirty) {
           local = true
           draft = old
+          stored = old.event
           dirty = true
           info = 'พบร่างในเครื่อง'
         }
@@ -134,23 +140,63 @@
       .catch(() => {
         info = 'เปิดร่างในเครื่องไม่ได้ กรุณาตรวจการเชื่อมต่อหรือเลือกใช้เครื่องส่วนตัว'
       })
-    const sync = () => {
-      if (navigator.onLine) void save()
+    // Chromium may report connectivity to the outgoing document during navigation.
+    // Let pagehide cancel the reconnect before sending anything from that document.
+    let retry: ReturnType<typeof setTimeout> | undefined
+    function cancel() {
+      clearTimeout(retry)
     }
+    function sync() {
+      cancel()
+      online = navigator.onLine
+      if (!online || document.hidden || !dirty) return
+      const event = draft?.event
+      retry = setTimeout(() => {
+        if (navigator.onLine && document.visibilityState === 'visible' && event === draft?.event)
+          void save()
+      }, 300)
+    }
+    online = navigator.onLine
     const timer = setInterval(sync, 30000)
+    window.addEventListener('offline', sync)
     window.addEventListener('online', sync)
+    window.addEventListener('pagehide', cancel)
     document.addEventListener('visibilitychange', sync)
     return () => {
+      cancel()
       clearInterval(timer)
+      window.removeEventListener('offline', sync)
       window.removeEventListener('online', sync)
+      window.removeEventListener('pagehide', cancel)
       document.removeEventListener('visibilitychange', sync)
     }
   })
 </script>
 
-<section class="card stack">
-  <h2>C · ตารางปรับสูตร {p.team ?? ''}</h2>
+<section id="stage-C" class="card stack">
+  <h2 tabindex="-1">C · ตารางปรับสูตร {p.team ?? ''}</h2>
   {#if draft && !teacher && !p.submitted}
+    <div class="rounded-xl bg-muted p-4" role="status">
+      <strong>
+        {online ? 'ออนไลน์' : 'ออฟไลน์'} · {busy
+          ? 'กำลังบันทึก'
+          : conflict
+            ? 'ฉบับขัดแย้ง · หยุดซิงก์'
+            : dirty
+              ? 'รอซิงก์ร่าง'
+              : draft.base
+                ? 'เซิร์ฟเวอร์รับร่างแล้ว · รุ่น ' + draft.base
+                : 'ยังไม่มีร่าง'}
+      </strong>
+      {#if dirty}
+        <p>
+          {local && stored === draft.event
+            ? 'มีสำเนาล่าสุดในเครื่องแล้ว'
+            : 'ยังไม่มีสำเนาล่าสุดในเครื่อง · อย่าปิดหน้านี้'}
+        </p>
+        {#if !conflict}<p>เมื่อออนไลน์จะซิงก์เฉพาะร่าง กดยืนยันด้วยตนเองเพื่อส่งงาน</p>{/if}
+      {/if}
+    </div>
     <label>
       <input
         type="checkbox"
@@ -171,6 +217,7 @@
     <label>
       แนบไฟล์ไม่เกิน 400 KiB<input
         type="file"
+        disabled={!online}
         accept=".pdf,.jpeg,.jpg,.png"
         onchange={(e) => upload(e.currentTarget.files?.[0])}
       />
@@ -211,10 +258,19 @@
       </div>
     {:else}
       <div class="row">
-        <button class="soft" disabled={busy} onclick={() => save()}>บันทึกร่าง</button>
-        <button disabled={busy || !checked} onclick={() => save(true)}>ส่งชิ้นงาน</button>
+        <button class="soft" disabled={busy || !online || !dirty} onclick={() => save()}>บันทึกร่าง</button>
+        <button disabled={busy || !online || !checked} onclick={() => save(true)}>ส่งชิ้นงาน</button>
       </div>
     {/if}
+  {/if}
+  {#if !teacher && p.submitted && dirty && draft}
+    <details class="soft rounded-xl p-4" open>
+      <summary>กลุ่มส่งงานแล้ว · ร่างที่ยังไม่ซิงก์</summary>
+      <p>คัดลอกข้อความที่ต้องการเก็บก่อนปิดหน้านี้</p>
+      <p>{draft.body}</p>
+      <p>{draft.summary}</p>
+      <p>{draft.sources}</p>
+    </details>
   {/if}
   <p role="status">{info}</p>
   {#each works as w, i}

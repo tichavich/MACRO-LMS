@@ -61,3 +61,26 @@ test('T33 no reminders waiting for instructor or peer', () => {
     ),
   ).toBe(false)
 })
+
+import { guidance } from '../src/lib/learning/summary'
+import { dueDate, stage } from '../src/lib/learning/stages'
+test('P13 Thai calendar, phase labels and next task when quests alone are complete', () => {
+  expect(dueDate('2028-02-29')).toBe('29 ก.พ. 2571')
+  expect((['A1', 'A2', 'DONE'] as const).map(stage)).toEqual(['A', 'A', 'O'])
+  const state: Parameters<typeof guidance>[0] = {
+    p: { quests: {}, hints: {} },
+    phase: 'A2',
+    design: { ...fractions(), quiz: true, group: true },
+    asked: true,
+    voting: true,
+    closed: true,
+    missing: [],
+    elective: 0,
+    review: { approved: false, tasks: [] },
+  }
+  expect(guidance(state).next).toBe('ทำแบบทดสอบ')
+  state.design.quiz = false
+  expect(guidance(state).status).toBe('TEACHER')
+  state.elective = 1
+  expect(guidance(state).status).toBe('ACTIVE')
+})
