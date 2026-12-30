@@ -1,6 +1,6 @@
-# แผนภาพและพจนานุกรมข้อมูล • P12
+# แผนภาพและพจนานุกรมข้อมูล • P14
 
-MariaDB · รุ่นฐาน 034 · 30 ตาราง · 205 คอลัมน์ · 63 ความสัมพันธ์
+MariaDB · รุ่นฐาน 035 · 31 ตาราง · 214 คอลัมน์ · 64 ความสัมพันธ์
 
 ตารางแม่อยู่ต้นความสัมพันธ์ สัญลักษณ์ || หมายถึงหนึ่ง o| หมายถึงศูนย์หรือหนึ่ง และ o{ หมายถึงศูนย์หรือหลายรายการ แต่ละกลุ่มแสดงความสัมพันธ์ของคีย์ต่างประเทศในกลุ่มนั้น ตารางข้ามกลุ่มจึงปรากฏซ้ำได้ PK คือคีย์หลัก เครื่องหมาย ? หมายถึงยอมรับ NULL เส้นทึบใช้เมื่อคีย์ต่างประเทศเป็นส่วนหนึ่งของคีย์หลัก
 
@@ -243,6 +243,7 @@ erDiagram
   course_listing
   unit_run
   run_enrollment
+  quiz_attempt
   learning_event
   file_object
   artifact_version
@@ -258,6 +259,7 @@ erDiagram
   school ||..o{ learning_event : "school_id"
   school_member ||..o{ learning_event : "school_id,member_id"
   unit_run ||..o{ learning_event : "school_id,run_id"
+  run_enrollment ||..o| quiz_attempt : "school_id,enrollment_id"
   school ||..o{ run_enrollment : "school_id"
   school_member ||..o{ run_enrollment : "school_id,member_id"
   unit_run ||..o{ run_enrollment : "school_id,run_id"
@@ -328,6 +330,22 @@ erDiagram
 - `school_id` → `school(id)`
 - `school_id,member_id` → `school_member(school_id,id)`
 - `school_id,run_id` → `unit_run(school_id,id)`
+
+### quiz_attempt
+
+| คอลัมน์ | ชนิด | คีย์หลัก |
+|---|---|---|
+| enrollment_id | `bigint(20) unsigned` | PK |
+| school_id | `bigint(20) unsigned` |  |
+| started_ms | `bigint(20) unsigned` |  |
+| ends_ms | `bigint(20) unsigned` |  |
+| closed_ms | `bigint(20) unsigned` ? |  |
+| revision | `int(10) unsigned` |  |
+| responses | `longtext` |  |
+| grading | `longtext` ? |  |
+| released_ms | `bigint(20) unsigned` ? |  |
+
+- `school_id,enrollment_id` → `run_enrollment(school_id,id)`
 
 ### learning_event
 

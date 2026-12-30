@@ -35,12 +35,12 @@ export async function fixture() {
   }
   return { login, school, password }
 }
-import { fractions } from '../src/lib/design'
-export async function classroom(group = false, quiz = false) {
+import { fractions, type Design } from '../src/lib/design'
+export async function classroom(group = false, quiz = false, template?: Design) {
   const f = await fixture()
   const teacher = await f.login('teacher')
   const { rooms } = await send(teacher, 'home')
-  const design = { ...fractions(), group, quiz }
+  const design = template ?? { ...fractions(), group, quiz }
   const version = (await send(teacher, 'design', { design })).id
   const open = { version, due: '2030-12-31', classId: rooms[0].id }
   const run = (await send(teacher, 'open', open)).id
@@ -50,8 +50,8 @@ export function play(actor: APIRequestContext, run: string) {
   return (action: string, d: object = {}, status = 200, key?: string) =>
     send(actor, 'lesson', { action, run, ...d }, status, key)
 }
-export async function learning(group = false, quiz = false, count = 1) {
-  const f = await classroom(group, quiz)
+export async function learning(group = false, quiz = false, count = 1, template?: Design) {
+  const f = await classroom(group, quiz, template)
   const teach = play(f.teacher, f.run)
   const clients = await Promise.all(Array.from({ length: count }, (_, i) => f.login('000' + (i + 1))))
   const players = clients.map((c) => play(c, f.run))

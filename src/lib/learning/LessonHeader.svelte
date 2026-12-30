@@ -15,7 +15,7 @@
     if (!section) return
     if (section instanceof HTMLDetailsElement) section.open = true
     const focus =
-      (target && section.querySelector<HTMLElement>(target)) ||
+      (target && (target.startsWith('#quiz') ? document : section).querySelector<HTMLElement>(target)) ||
       section.querySelector<HTMLElement>('summary,h2') ||
       section
     focus.focus({ preventScroll: true })

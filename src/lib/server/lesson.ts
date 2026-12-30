@@ -1,3 +1,6 @@
+import { due, expire } from './attempt'
+import { examAction, examView } from './exam'
+import { classroomDesign } from '../design'
 import { randomBytes } from 'node:crypto'
 import { outcome } from './outcome'
 import { review, reviews } from './review'
@@ -35,7 +38,14 @@ export async function accessRun(c: DB, a: Actor, run: string, write = false) {
 export type Context = Awaited<ReturnType<typeof accessRun>>
 export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
   const action = z.string().max(40).parse(d.action)
-  const ctx = await accessRun(c, a, identifier.parse(d.run), action !== 'view')
+  let ctx = await accessRun(c, a, identifier.parse(d.run), action !== 'view')
+  const now = Date.now()
+  const locked = action === 'view' && !!ctx.design.paper && due(ctx.s, now)
+  if (locked) {
+    ctx = await accessRun(c, a, ctx.run, true)
+    if (await expire(c, ctx.run, ctx.s, ctx.design.paper!, now))
+      ctx.r.revision = Number(ctx.r.revision) + 1
+  }
   const { run, r, teacher, members, s, design } = ctx
   if (d.member !== undefined) requireThat(d.member === a.id)
   const id = teacher ? (d.student ? identifier.parse(d.student) : members[0]?.id) : a.id
@@ -80,7 +90,11 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       : []
     const { vote, ...details } = p
     return {
-      design,
+      design: classroomDesign(design),
+      exam:
+        design.paper && id && (p.quiz || (!teacher && state.phase === 'A2' && state.percent === 100))
+          ? await examView(ctx, id, design.paper, locked)
+          : undefined,
       revision: r.revision,
       receipts: p.result
         ? await rows(
@@ -110,7 +124,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
   const digest = sha(JSON.stringify(d))
   const [prev] = await rows(
     c,
-    'SELECT digest,result FROM learning_event WHERE run_id=? AND member_id=? AND event_key=?',
+    'SELECT digest,result FROM learning_event WHERE run_id=? AND member_id=? AND event_key=? FOR UPDATE',
     [run, a.id, event],
   )
   if (prev) {
@@ -123,6 +137,8 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
   const result: Data = { ok: true, revision: Number(r.revision) + 1 }
   if (
     [
+      'markQuiz',
+      'releaseQuiz',
       'grade',
       'assess',
       'approve',
@@ -214,6 +230,7 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       requireThat(state.phase === 'A2' && design.activities[i + 3].paths.includes(state.level))
       if (action === 'hint') {
         const n = z.number().int().min(1).max(3).parse(d.level)
+        requireThat(n <= (design.content?.quests[i - 1].hints.length ?? 3))
         requireThat(n <= (p.hints[i] ?? 0) + 1)
         p.hints[i] = Math.max(p.hints[i] ?? 0, n)
       } else {
@@ -222,10 +239,20 @@ export async function lesson(c: DB, a: Actor, d: Data, key: string | null) {
       }
       break
     }
+    case 'markQuiz':
+    case 'releaseQuiz':
+      requireThat(d.student === id)
+      await examAction(ctx, id, action, d)
+      break
     case 'start':
     case 'answer':
     case 'finish': {
-      requireThat(design.quiz && state.percent === 100 && state.phase === 'A2')
+      if (design.paper) {
+        requireThat(state.percent === 100 && state.phase === 'A2', 409, 'ตรวจสถานะการสอบ')
+        await examAction(ctx, id, action, d)
+        break
+      }
+      requireThat(!design.content && design.quiz && state.percent === 100 && state.phase === 'A2')
       p.quiz ??= { end: Date.now() + 600000, answer: '' }
       requireThat(!p.quiz.done)
       if (action === 'answer') {

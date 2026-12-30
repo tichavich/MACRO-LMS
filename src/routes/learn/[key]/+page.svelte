@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ExamPanel from '$lib/learning/Exam.svelte'
+  import type { Exam } from '$lib/exam'
   import LessonHeader from '$lib/learning/LessonHeader.svelte'
   import type { Phase } from '$lib/learning/summary'
   import * as Card from '$lib/components/ui/card'
@@ -17,9 +19,10 @@
   import Task from '$lib/Task.svelte'
   import type { PageProps } from './$types'
   import type { Student } from '$lib/lesson'
-  import type { Design } from '$lib/design'
+  import { legacyContent, type Design } from '$lib/design'
   let { data }: PageProps = $props()
   type View = {
+    exam?: Exam
     receipts: { item_code: string; score: string; status: string }[]
     review: ReviewView
     works: Work[]
@@ -46,6 +49,7 @@
     score = $state<number>(),
     mapping = $state([0, 1, 1, 2, 2]),
     now = $state(Date.now())
+  let content = $derived(v ? (v.design.content ?? legacyContent(v.design)) : undefined)
   let pending = 0
   async function refresh() {
     const n = ++pending
@@ -294,12 +298,15 @@
                 {#if v.design.activities[q + 3].paths.includes(v.level)}
                   <section class="stack py-3 border-t border-black/10" id={'q' + q}>
                     <h3>{v.design.activities[q + 3].title} · {v.topics?.[v.mapping[q - 1]].text}</h3>
+                    {#if v.design.content}<p class="whitespace-pre-wrap">
+                        {v.design.content.quests[q - 1].instruction}
+                      </p>{/if}
                     {#if v.p.quests[q]}<p>{v.p.quests[q]}</p>
                     {:else if !v.teacher && v.phase === 'A2'}
-                      {#each ['ลองวาดภาพ', 'แบ่งเป็นส่วนเท่ากัน', 'เทียบกับครึ่งหนึ่ง'].slice(0, v.p.hints[q] ?? 0) as hint}<p>
+                      {#each (content?.quests[q - 1].hints ?? []).slice(0, v.p.hints[q] ?? 0) as hint}<p>
                           {hint}
                         </p>{/each}
-                      {#if (v.p.hints[q] ?? 0) < 3}<button
+                      {#if (v.p.hints[q] ?? 0) < (content?.quests[q - 1].hints.length ?? 0)}<button
                           class="soft"
                           onclick={() => act('hint', { q, level: (v?.p.hints[q] ?? 0) + 1 })}
                         >
@@ -312,7 +319,7 @@
                       />
                     {/if}
                   </section>{/if}{/each}
-              {#if !v.teacher && v.design.quiz && v.percent === 100 && !v.p.quiz?.done}
+              {#if !v.teacher && !v.design.content && v.design.quiz && v.percent === 100 && !v.p.quiz?.done}
                 <div class="stack" id="quiz">
                   {#if !v.p.quiz}<button onclick={() => act('start')}>เริ่มสอบ 10 นาที</button>{:else}
                     <p>
@@ -328,8 +335,10 @@
                 </div>{/if}
             </details>
           {/if}
+          {#if v.exam}<ExamPanel exam={v.exam} id={v.id} teacher={v.teacher} {act} {refresh} />{/if}
           {#if v.teacher}<h2>ขั้นปัจจุบัน · {v.phase}</h2>{/if}
           {#if ['C', 'R', 'O', 'DONE'].includes(v.phase)}<Artifact
+              assignment={v.design.content?.artifact}
               works={v.works}
               p={v.p}
               run={data.run}
@@ -340,6 +349,9 @@
             />{/if}
           {#if ['R', 'O', 'DONE'].includes(v.phase)}<Review
               p={v.p}
+              directions={v.design.content
+                ? v.design.activities.slice(10, 13).map((a) => a.title)
+                : undefined}
               review={v.review}
               teacher={v.teacher}
               {act}

@@ -1,3 +1,4 @@
+import { expire } from '../lib/server/attempt.ts'
 import { progress, type Lesson, type Student } from '../lib/lesson.ts'
 import type { Design } from '../lib/design.ts'
 import { rows, change, type DB } from '../lib/server/db.ts'
@@ -45,6 +46,7 @@ export async function checkRun(c: DB, run: string, at: Date) {
   )
   const s: Lesson = r.state ? JSON.parse(r.state) : { people: {}, questions: [] }
   const design: Design = JSON.parse(r.design)
+  if (design.paper) await expire(c, run, s, design.paper, Date.now())
   for (const { id } of members) {
     const p = s.people[id] ?? { quests: {}, hints: {} }
     const { phase } = progress(p, s, design)

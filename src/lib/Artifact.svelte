@@ -6,6 +6,7 @@
   import type { Student, Work } from './lesson'
   import Task from './Task.svelte'
   let {
+    assignment,
     works,
     p,
     run,
@@ -14,6 +15,7 @@
     act,
     refresh,
   }: {
+    assignment?: { title: string; instruction: string }
     works: Work[]
     p: Student
     run: string
@@ -174,7 +176,8 @@
 </script>
 
 <section id="stage-C" class="card stack">
-  <h2 tabindex="-1">C · ตารางปรับสูตร {p.team ?? ''}</h2>
+  <h2 tabindex="-1">C · {assignment?.title ?? 'ตารางปรับสูตร'} {p.team ?? ''}</h2>
+  {#if assignment}<p class="whitespace-pre-wrap">{assignment.instruction}</p>{/if}
   {#if draft && !teacher && !p.submitted}
     <div class="rounded-xl bg-muted p-4" role="status">
       <strong>

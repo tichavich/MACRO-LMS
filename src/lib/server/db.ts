@@ -98,7 +98,7 @@ export async function ready(c: DB) {
     r.conn !== collation ||
     r.client !== 'utf8mb4' ||
     r.results !== 'utf8mb4' ||
-    r.latest !== '034_draft_key.sql'
+    r.latest !== '035_quiz_attempt.sql'
   )
     throw Error('DB unavailable')
 }

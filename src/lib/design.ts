@@ -18,7 +18,43 @@ export const phases = [
 ] as const
 const text = z.string().trim().min(1).max(2000)
 const percent = z.number().int().min(0).max(100)
+// Absence of content identifies an immutable P13 unit with the original quiz.
+const contentSchema = z.object({
+  format: z.literal(2),
+  quests: z.array(z.object({ instruction: text, hints: z.array(text).max(3) })).length(5),
+  artifact: z.object({ title: text, instruction: text }),
+})
+const common = { prompt: text, points: z.number().int().min(1).max(100) }
+const question = z.discriminatedUnion('kind', [
+  z.object({
+    ...common,
+    kind: z.literal('choice'),
+    options: z.array(text.max(300)).min(2).max(6),
+    key: z.number().int().nonnegative(),
+  }),
+  z.object({ ...common, kind: z.literal('boolean'), key: z.boolean() }),
+  z.object({ ...common, kind: z.literal('short'), rubric: text }),
+])
+export const paperSchema = z.object({
+  minutes: z.number().int().min(1).max(180),
+  release: z.enum(['graded', 'teacher']),
+  questions: z
+    .array(
+      question.refine(
+        (q) =>
+          q.kind !== 'choice' ||
+          (q.key < q.options.length && new Set(q.options).size === q.options.length),
+      ),
+    )
+    .min(1)
+    .max(30),
+})
+export type Paper = z.infer<typeof paperSchema>
+export type Question = Paper['questions'][number]
+export type Content = z.infer<typeof contentSchema>
 export const schema = z.object({
+  content: contentSchema.optional(),
+  paper: paperSchema.optional(),
   title: text,
   prompt: text,
   reading: text,
@@ -42,6 +78,21 @@ export const schema = z.object({
     .length(15),
 })
 export type Design = z.infer<typeof schema>
+// This projection is shared by runs, lesson views and the Studio learner preview.
+// Never send the source paper (keys, rubrics) in a classroom payload.
+export function classroomDesign(d: Design): Design {
+  const { paper: _paper, ...safe } = d
+  return safe
+}
+export function publicQuestions(paper: Paper) {
+  return paper.questions.map((q) => ({
+    kind: q.kind,
+    prompt: q.prompt,
+    points: q.points,
+    ...(q.kind === 'choice' ? { options: q.options } : {}),
+  }))
+}
+export type PublicQuestion = ReturnType<typeof publicQuestions>[number]
 export const paths = ['REMEDIAL', 'CORE', 'ENRICHMENT']
 export function fractions(): Design {
   const minutes = [10, 30, 20, 30, 45, 60, 60, 45, 45, 180, 30, 60, 30, 45, 75]
@@ -88,7 +139,11 @@ export function fractions(): Design {
 export function validate(d: Design) {
   const errors: string[] = [],
     warnings: string[] = []
+  if (d.paper && !paperSchema.safeParse(d.paper).success)
+    errors.push('ตรวจเวลา 1–180 นาที โจทย์ 1–30 ข้อ คะแนนเต็มจำนวน 1–100 ตัวเลือกไม่ซ้ำ เฉลยและแนวตรวจ')
+  if (errors.length) return { errors, warnings }
   if (!schema.safeParse(d).success) return { errors: ['ตรวจช่องว่าง เวลา และโควตา 1–2 ชิ้น'], warnings }
+  if (d.content ? d.quiz !== !!d.paper : !!d.paper) errors.push('ตรวจการเปิดแบบทดสอบและชุดข้อสอบของรุ่นนี้')
   for (const arr of [d.weights, d.indicators.map((i) => i.weight)])
     if (arr.reduce((a, b) => a + b, 0) !== 100 || arr.includes(0))
       errors.push('น้ำหนักต้องมากกว่า 0 และรวม 100')
@@ -111,4 +166,52 @@ export function validate(d: Design) {
   if (totals.join() !== '60,240,180,120,120' || d.activities[7].minutes !== d.activities[8].minutes)
     warnings.push('เวลาต่างจากเส้นทางแนะนำ 12 ชั่วโมง')
   return { errors, warnings }
+}
+
+// P13 versions have no content block. Only materialise defaults in an editor copy.
+export function legacyContent(d: Design): Content {
+  return {
+    format: 2,
+    quests: d.activities.slice(4, 9).map((a) => ({
+      instruction: a.title,
+      hints: ['ลองวาดภาพ', 'แบ่งเป็นส่วนเท่ากัน', 'เทียบกับครึ่งหนึ่ง'],
+    })),
+    artifact: { title: 'ตารางปรับสูตร', instruction: 'สร้างตารางแสดงการแบ่งส่วนและอธิบายวิธีทำ' },
+  }
+}
+
+export function newUnit(): Design {
+  const d = fractions()
+  const names = [
+    'อ่านสถานการณ์',
+    'ตั้งคำถามและโหวต',
+    'บันทึก K และ W',
+    'ทบทวนความรู้เดิม',
+    'Q1 สังเกต',
+    'Q2 อธิบาย',
+    'Q3 เปรียบเทียบ',
+    'Q4 สำรวจเพิ่มเติม',
+    'Q5 ยกตัวอย่าง',
+    'สร้างชิ้นงานและเติม L',
+    'นำเสนอ',
+    'รีวิวสองชิ้น',
+    'สะท้อนคิดสี่ข้อ',
+    'ส่งหลักฐานตามตัวชี้วัด',
+    'ทดลองใช้จริงและบันทึกผล',
+  ]
+  return {
+    ...d,
+    title: '',
+    prompt: '',
+    reading: '',
+    alternative: '',
+    rights: '',
+    activities: d.activities.map((a, i) => ({ ...a, title: names[i] })),
+    indicators: d.indicators.map((a) => ({ ...a, name: '', criterion: '' })),
+    content: {
+      format: 2,
+      quests: Array.from({ length: 5 }, () => ({ instruction: '', hints: [] })),
+      artifact: { title: '', instruction: '' },
+    },
+  }
 }

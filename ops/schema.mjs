@@ -12,7 +12,7 @@ const areas = [
   ],
   [
     'หน่วยเรียนและหลักฐาน',
-    'unit_version course_listing unit_run run_enrollment learning_event file_object artifact_version',
+    'unit_version course_listing unit_run run_enrollment quiz_attempt learning_event file_object artifact_version',
   ],
   ['ผลการเรียนและการส่งออก', 'result_version export_batch export_item'],
   [
@@ -50,9 +50,9 @@ try {
     )
       throw Error('Check schema coverage')
     const out = [
-      '# แผนภาพและพจนานุกรมข้อมูล • P12',
+      '# แผนภาพและพจนานุกรมข้อมูล • P14',
       '',
-      `MariaDB · รุ่นฐาน 034 · ${names.length} ตาราง · ${columns.length} คอลัมน์ · ${keys.length} ความสัมพันธ์`,
+      `MariaDB · รุ่นฐาน 035 · ${names.length} ตาราง · ${columns.length} คอลัมน์ · ${keys.length} ความสัมพันธ์`,
       '',
       'ตารางแม่อยู่ต้นความสัมพันธ์ สัญลักษณ์ || หมายถึงหนึ่ง o| หมายถึงศูนย์หรือหนึ่ง และ o{ หมายถึงศูนย์หรือหลายรายการ แต่ละกลุ่มแสดงความสัมพันธ์ของคีย์ต่างประเทศในกลุ่มนั้น ตารางข้ามกลุ่มจึงปรากฏซ้ำได้ PK คือคีย์หลัก เครื่องหมาย ? หมายถึงยอมรับ NULL เส้นทึบใช้เมื่อคีย์ต่างประเทศเป็นส่วนหนึ่งของคีย์หลัก',
       '',

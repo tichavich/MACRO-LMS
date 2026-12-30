@@ -4,11 +4,13 @@
   import { prompts, type ReviewView, type Student } from './lesson'
   let {
     p,
+    directions,
     review,
     teacher,
     act,
   }: {
     p: Student
+    directions?: string[]
     review: ReviewView
     teacher: boolean
     act: (action: string, d?: object) => Promise<unknown>
@@ -19,6 +21,7 @@
 
 <section id="stage-R" class="card stack">
   <h2 tabindex="-1">R · แลกเปลี่ยนและสะท้อนคิด</h2>
+  {#if directions}<p>{directions.join(' · ')}</p>{/if}
   {#if p.presentation}
     <p>หลักฐานการนำเสนอ · {p.presentation}</p>
     {#if !p.reflection && !p.substitute}

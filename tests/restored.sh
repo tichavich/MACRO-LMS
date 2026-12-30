@@ -24,6 +24,7 @@ kill -0 "$server"
 curl --silent --fail "$ORIGIN/health/live" | grep -q '"live"'
 curl --silent --fail "$ORIGIN/health/ready" | grep -q '"ready"'
 [[ $(curl -s -o /dev/null -w '%{http_code}' -H "Origin: $ORIGIN" -H 'Content-Type: application/json' -d '{}' "$ORIGIN/api/v1/home") == 401 ]]
+[[ $(db <<< "SELECT COUNT(*) FROM quiz_attempt WHERE closed_ms IS NOT NULL AND released_ms IS NOT NULL AND JSON_LENGTH(responses)>0 AND JSON_LENGTH(grading)>0") -gt 0 ]]
 before=$(db <<< 'SELECT COUNT(*) FROM export_item')
 node src/worker/index.ts --once
 after=$(db <<< 'SELECT COUNT(*) FROM export_item')

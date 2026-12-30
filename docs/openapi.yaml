@@ -17,7 +17,19 @@ paths:
           description: Database unavailable or migration required
   /api/v1/{op}:
     post:
-      description: Same-origin JSON. Student myProgress accepts {} only and returns personal unit summaries. Guardian childProgress requires the linked student id and returns only subject, title, due, phase and status. Session required except login and activate. Supply Idempotency-Key for lesson writes and export. Admin monitor lists up to 50 delayed or dead jobs. Supply retry with a dead unit run ID to requeue it in the same school. Admin retention actions are read, save (revision, access and imports in days, hold), preview and apply (digest, confirmed true).
+      description: >-
+        Same-origin JSON. Student myProgress accepts {} only and returns personal unit summaries. Guardian childProgress requires the linked student id and returns only subject, title, due, phase and status. Session required except login and activate. Supply Idempotency-Key for lesson writes and export. Admin monitor lists up to 50 delayed or dead jobs. Supply retry with a dead unit run ID to requeue it in the same school. Admin retention actions are read, save (revision, access and imports in days, hold), preview and apply (digest, confirmed true).
+        For design, omit version to create an independent copy. A format 2 content block includes five quests
+        (instruction and up to three hints each) and an artifact (title, instruction).
+        When quiz is enabled for this format, provide paper with minutes 1–180, release graded or teacher
+        and 1–30 ordered questions. Each question has prompt and integer points 1–100.
+        Choice uses kind choice with 2–6 distinct options and a zero-based key, boolean uses a boolean key,
+        short requires a private rubric. Only the author reads the original paper through versions.
+        For lesson, view returns exam when eligible. Use exam.revision, distinct from the class revision, for
+        answer, finish, markQuiz and releaseQuiz. Supply a zero-based index and a number, boolean or nonempty
+        string as answer. Send marks for all short questions in question order. A 409 requires refreshing view
+        before editing. Retry an identical write with the same Idempotency-Key. Exam status progresses from
+        ready to active, then pending for written review, graded if held, and released.
       parameters:
         - in: path
           name: op
@@ -43,6 +55,16 @@ paths:
               type: object
               additionalProperties: true
             examples:
+              lessonStart:
+                value: {action: start, run: "12"}
+              lessonAnswer:
+                value: {action: answer, run: "12", revision: 0, index: 0, answer: 1}
+              lessonFinish:
+                value: {action: finish, run: "12", revision: 1}
+              lessonMarkQuiz:
+                value: {action: markQuiz, run: "12", student: "9", revision: 2, marks: [{points: 3, feedback: เพิ่มเหตุผล}]}
+              lessonReleaseQuiz:
+                value: {action: releaseQuiz, run: "12", student: "9", revision: 3}
               familiesLink:
                 value: {action: link, guardian: "8", student: "9", verified: true}
               familiesUnlink:
